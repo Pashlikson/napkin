@@ -4,7 +4,7 @@
 
 Napkin is an offline diagram scratchpad for people who think in systems. Sketch a flow at the speed of a conversation, then share it as Mermaid, SVG or PNG.
 
-- **[Live Demo](https://pashlikson.github.io/Napkin/)**: opens in the browser, nothing to install.
+- **[Live Demo](https://pashlikson.github.io/napkin/)**: opens in the browser, nothing to install.
 - **Offline Use**: download [`index.html`](index.html) and double-click it. That one file is the whole app.
 
 ![An order flow in Napkin with statuses, labelled arrows and a group](docs/screenshots/hero.png)
