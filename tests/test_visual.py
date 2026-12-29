@@ -1,0 +1,8 @@
+# G11: скриншоти і частка вільного полотна
+from lib import *
+with sync_playwright() as pw:
+    for size in ((1280, 720), (1920, 1080)):
+        a = App(pw, size=size); tag = f'{size[0]}'; a.settle(); a.shot(f'{tag}-empty.png'); L = a.js("(()=>{const r=document.getElementById('brand').getBoundingClientRect(),b=document.getElementById('bar').getBoundingClientRect();return [r.width,r.height,r.top-b.top,b.bottom-r.bottom,b.height]})()"); check('logo fits header', L[2] >= 6 and L[3] >= 6 and 44 <= L[4] <= 48 and a.p.get_by_role('img', name='Napkin', exact=True).count() == 1, L); a.type('Їжак'); a.key('Ctrl+Enter'); a.p.locator('#fileBtn').click(); a.shot(f'{tag}-file.png'); a.key('Escape'); a.key('e'); a.shot(f'{tag}-export.png'); a.key('Escape'); a.p.screenshot(path=str(OUT / f'{tag}-header.png'), clip=dict(x=0, y=0, width=size[0], height=44))
+        free = a.js("()=>{let u=0;for(const i of ['bar','tools','zoom','credit']){const r=document.getElementById(i).getBoundingClientRect();u+=r.width*r.height}return 1-u/(innerWidth*innerHeight)}"); check(f'G11 free canvas {tag}', free >= .85 and a.js('document.documentElement.scrollWidth<=innerWidth'), round(free, 3))
+        a.load(doc_b()); a.key('f'); a.settle(); a.shot(f'{tag}-b.png'); a.click('Склад "№1"', button='right'); a.settle(); a.shot(f'{tag}-menu.png'); a.key('Escape'); a.key('Tab'); a.type('Нов'); a.settle(); a.shot(f'{tag}-typing.png'); a.key('Escape'); a.key('?'); a.settle(); check('help fits without scroll', a.js("(()=>{const d=document.getElementById('dlg');return d.scrollHeight<=d.clientHeight+1})()")); a.shot(f'{tag}-help.png'); check('no errors', a.errors == [], a.errors); a.close()
+done()

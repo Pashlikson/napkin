@@ -1,0 +1,1721 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src blob: data:">
+<title>Napkin</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%22216%20373%20600%20600%22%3E%3Crect%20x%3D%22216%22%20y%3D%22373%22%20width%3D%22600%22%20height%3D%22600%22%20rx%3D%22130%22%20fill%3D%22%231B2030%22%2F%3E%3Cpath%20d%3D%22M327.5%20848V538A60%2060%200%200%201%20441.4%20512.7L590.6%20833.3A60%2060%200%200%200%20705.5%20808V498%22%20fill%3D%22none%22%20stroke%3D%22%23F4F7FF%22%20stroke-width%3D%2268%22%2F%3E%3Ccircle%20cx%3D%22327.5%22%20cy%3D%22848.5%22%20r%3D%2266%22%20fill%3D%22%233B67FF%22%2F%3E%3Ccircle%20cx%3D%22706%22%20cy%3D%22498%22%20r%3D%2266%22%20fill%3D%22%23859CEB%22%2F%3E%3C%2Fsvg%3E">
+<style>
+:root{--bg:#1B2030;--deep:#181D2B;--surf:#22293A;--line:#5D6B85;--text:#F4F7FF;--eng:#9FB3DE;--act:#3B67FF;--focus:#FFDA79;
+--sans:"Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;--mono:Consolas,"JetBrains Mono",monospace}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--text);font:13px/1.4 var(--sans)}
+[hidden]{display:none!important}
+button,input{font:inherit;color:inherit}
+button{background:none;border:0;cursor:pointer}
+button:disabled{opacity:.38;cursor:default}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+body{display:flex;flex-direction:column}
+#bar{height:44px;flex:none;display:flex;align-items:center;gap:6px;padding:0 10px 0 14px;background:var(--deep);border-bottom:1px solid #859ceb40;position:relative;z-index:5}
+#brand{height:26px;width:91px;flex:none;display:block;margin:3px 12px 0 0}
+#tabs{display:flex;gap:4px;min-width:60px;flex:0 1 auto;overflow-x:auto;scrollbar-width:none;height:44px;align-items:center;padding:0 2px}
+.tab{display:flex;align-items:center;height:30px;flex:0 1 auto;min-width:76px;max-width:190px;border:1px solid transparent;border-radius:8px;padding:0 4px 0 11px;color:var(--eng);cursor:pointer;user-select:none;outline-offset:-2px}
+.tab span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+.tab:hover{background:#22293a}
+.tab.on{background:#26345f;border-color:var(--act);color:var(--text)}
+.tab input{width:120px;min-width:0;height:22px;background:var(--deep);border:1px solid var(--act);border-radius:4px;padding:0 5px;outline:none}
+.tab .x{width:20px;height:20px;border-radius:5px;margin-left:5px;padding:0;color:var(--eng);font-size:14px;line-height:18px;flex:none}
+.tab .x:hover{background:#ffffff1c;color:#fff}
+.grow{flex:1}
+.ib{width:30px;height:30px;border-radius:8px;flex:none;color:var(--eng);font-size:16px;padding:0}
+.tb{height:30px;padding:0 12px;border-radius:8px;flex:none;color:#DCE4F8}
+.ib:hover,.tb:hover{background:#ffffff14;color:#fff}
+.tb.primary{background:#2F57E0;color:#fff;font-weight:500}.tb.primary:hover{background:#3557cf}
+#backupBtn{border:1px solid #FF806F;color:#FFB3A8}
+#status{font:11px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--eng);white-space:nowrap;margin:0 8px;flex:none}
+#status.bad{color:#FF9A8C}
+#stage{position:relative;flex:1;overflow:hidden;min-height:0}
+#view,#grid,#scene,#live{position:absolute;inset:0;width:100%;height:100%;display:block}
+#view{touch-action:none;user-select:none;cursor:default;overflow:hidden}
+/* Окремий композитний шар: панорама не перерастеризовує SVG */
+#scene,#live{overflow:visible;will-change:transform;transform-origin:0 0;pointer-events:none}
+#scene>g,#live>g{pointer-events:auto}
+#view.pan,#view.pan *{cursor:grab}#view.panning,#view.panning *{cursor:grabbing}#view.link,#view.link *{cursor:crosshair}
+#empty{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none;text-align:center;gap:12px;padding-bottom:40px}
+.e1{font-size:26px;font-weight:500;color:#C8D4F2}
+.e2{font:12px var(--mono);letter-spacing:.05em;color:#9FB3DE}
+#ed{position:absolute;border:0;margin:0;padding:0;background:none;color:var(--text);font-family:var(--sans);font-weight:500;text-align:center;resize:none;overflow:hidden;outline:none;caret-color:var(--focus);white-space:pre-wrap;overflow-wrap:anywhere;transform-origin:0 0;z-index:2}
+#ed.idle{opacity:0;pointer-events:none;width:2px;height:20px;left:50%;top:50%}
+#ed.solid{background:var(--surf)}
+.float{position:absolute;bottom:14px;display:flex;align-items:center;gap:2px;background:#1f2638f2;border:1px solid #859ceb40;border-radius:12px;padding:4px;z-index:3;box-shadow:0 6px 20px #0b0e1880}
+#tools{left:50%;transform:translateX(-50%)}
+#zoom{right:14px}
+.float button{height:34px;min-width:34px;padding:0 8px;border-radius:8px;color:#C5D1EE;display:flex;align-items:center;justify-content:center;gap:4px}
+.float button:hover:not(:disabled){background:#ffffff14;color:#fff}
+.float button.on{background:#2F57E0;color:#fff}
+.float .caret{min-width:18px;padding:0 3px;margin-left:-2px}
+.float i{width:1px;height:20px;background:#859ceb40;margin:0 4px}
+#zoom button{font:12px var(--mono);height:30px;min-width:28px;padding:0 6px}
+#zoomPct{width:48px}
+.ic{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;display:block}
+[data-tip]{position:relative}
+[data-tip]:hover::after,[data-tip]:focus-visible::after{content:attr(data-tip);position:absolute;left:50%;transform:translateX(-50%);bottom:calc(100% + 10px);background:#0f1320;border:1px solid #859ceb55;border-radius:6px;padding:4px 8px;font:11px var(--mono);color:#DCE4F8;white-space:nowrap;pointer-events:none;z-index:20}
+#bar [data-tip]:hover::after,#bar [data-tip]:focus-visible::after{bottom:auto;top:calc(100% + 8px)}
+[data-tip-r]:hover::after,[data-tip-r]:focus-visible::after{left:auto!important;right:0;transform:none!important}
+/* Лише власний текст ловить мишу; колір приглушений навмисно */
+.credit{font:11px/16px var(--mono);letter-spacing:.04em;color:#B1C5F3;opacity:.45;text-decoration:none;transition:opacity .15s}
+.credit:hover,.credit:focus-visible{opacity:.95;text-decoration:underline;text-underline-offset:3px}
+#credit{position:absolute;left:16px;bottom:22px;z-index:1;user-select:none}
+dialog .credit{margin-right:auto;align-self:center;opacity:.75}
+#hud,#toast{position:absolute;left:50%;transform:translateX(-50%);bottom:70px;background:#0f1320f2;border:1px solid #859ceb55;border-radius:8px;padding:7px 12px;font:12px var(--mono);color:#DCE4F8;z-index:6;max-width:90%;pointer-events:none;text-align:center}
+#toast{bottom:112px;font-family:var(--sans);font-size:13px}
+#toast.bad{border-color:#FF806F}
+.menu{position:fixed;z-index:30;min-width:216px;max-height:calc(100vh - 12px);overflow:auto;background:#1f2638;border:1px solid #859ceb55;border-radius:10px;padding:5px;box-shadow:0 12px 34px #0b0e18b0;outline:none}
+.menu hr{border:0;border-top:1px solid #859ceb30;margin:5px 6px}
+.menu .mi{display:flex;width:100%;align-items:center;height:28px;padding:0 9px;border-radius:6px;text-align:left;gap:18px;outline:none}
+.menu .mi span{flex:1}.menu kbd{font:11px var(--mono);color:var(--eng)}
+.menu .mi:hover:not(:disabled),.menu button:focus{background:#2F57E0;color:#fff;outline:none}
+.menu .mi:hover kbd,.menu .mi:focus kbd{color:#fff}
+.menu .mi:disabled kbd{color:#C5D1EE}
+.menu .danger{color:#FF9A8C}
+.menu .rt{font:11px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--eng);padding:5px 9px 3px}
+.menu .row{display:flex;gap:3px;padding:0 5px 4px}
+.menu .row button{flex:1;height:30px;min-width:31px;border-radius:6px;border:1px solid #5d6b8566;display:flex;align-items:center;justify-content:center;padding:0 6px;font-size:13px}
+.menu .row button.on{border-color:#7E9BFF;background:#3b67ff40}
+dialog{background:#1f2638;color:var(--text);border:1px solid #859ceb66;border-radius:12px;padding:20px 22px;max-width:min(860px,94vw);max-height:90vh;box-shadow:0 20px 60px #0009;outline:none}
+dialog::backdrop{background:#10141f99}
+dialog h2{margin:0 0 8px;font-size:16px;font-weight:600;overflow-wrap:anywhere}
+dialog p{margin:0 0 16px;color:#C5D1EE;max-width:440px;overflow-wrap:anywhere}
+dialog .acts{display:flex;justify-content:flex-end;gap:8px}
+dialog .acts button{height:34px;padding:0 16px;border-radius:8px;border:1px solid var(--line)}
+dialog .acts .go{background:#2F57E0;border-color:#2F57E0}
+dialog .acts .danger{background:none;border-color:#FF806F;color:#FFB3A8}
+dialog textarea{width:min(560px,80vw);height:220px;background:var(--deep);color:var(--text);border:1px solid var(--line);border-radius:8px;font:12px var(--mono);padding:10px;margin-bottom:14px;display:block}
+.keys{columns:2;column-gap:34px;margin:0 0 14px}
+.keys div{display:flex;gap:14px;justify-content:space-between;padding:2px 0;break-inside:avoid;border-bottom:1px solid #859ceb1c}
+.keys kbd{font:11px/18px var(--mono);color:var(--eng);white-space:nowrap}
+@media(max-width:760px){#credit{display:none}#status{display:none}.keys{columns:1}}
+
+/* Стани на полотні: перекривають presentation attributes фігур */
+.node{cursor:move}
+.halo,.kf{display:none;fill:none;pointer-events:none}
+.sel>.halo{display:inline;stroke:#3B67FF;stroke-opacity:.26;stroke-width:18;stroke-linejoin:round}
+.one>.halo{filter:drop-shadow(0 0 12px #3b67ff)}
+.sel>.shape{stroke:#5B80FF;stroke-width:2;fill:#26345F}
+.sel>.fold{stroke:#5B80FF}
+.kbd .one>.kf{display:inline;stroke:#FFDA79;stroke-width:2;stroke-linejoin:round}
+.aim>.shape{stroke:#FFDA79;stroke-width:2}
+.editing>.label{display:none}
+.edge,.elabel{cursor:pointer}
+.edge:hover .ln{stroke:#C0CCE6}
+.edge.sel .ln{stroke:#6F90FF;stroke-width:2}.edge.sel .hd,.edge.sel .dt{fill:#6F90FF}
+.elabel.sel rect{stroke:#5B80FF}
+.flash .ln{stroke:#FFDA79!important;stroke-width:3}.flash .hd{fill:#FFDA79!important}
+.group .frame{pointer-events:none}
+.group .ghit{fill:none;stroke:transparent;stroke-width:14;pointer-events:stroke;cursor:move}
+.group .gtop{fill:transparent;cursor:move}
+.group.sel .frame{stroke:#5B80FF;stroke-opacity:1;stroke-width:2;fill:#3B67FF;fill-opacity:.06}
+.port{fill:#3B67FF;stroke:#C9D6FF;stroke-width:1.25;pointer-events:none}
+.ph{fill:transparent;cursor:crosshair}.ph:hover+.port{fill:#fff;stroke:#3B67FF;stroke-width:2.5}
+.guide{stroke:#6F90FF;stroke-dasharray:4 3;fill:none;pointer-events:none}
+.marquee{fill:#3B67FF;fill-opacity:.12;stroke:#6F90FF;pointer-events:none}
+.temp{fill:none;stroke:#6F90FF;stroke-width:1.75;stroke-dasharray:6 4;pointer-events:none}
+.eh{fill:#1B2030;stroke:#6F90FF;stroke-width:2;cursor:grab}
+
+</style>
+</head>
+<body>
+<header id="bar">
+  <svg id="brand" role="img" aria-label="Napkin" viewBox="276 437 2012 575" fill="#F4F7FF"><path d="M327.5 848V538A60 60 0 0 1 441.4 512.700L590.6 833.300A60 60 0 0 0 705.5 808V498" fill="none" stroke="#F4F7FF" stroke-width="55"/><circle cx="327.5" cy="848.5" r="50" fill="#3B67FF"/><circle cx="706" cy="498" r="49.5" fill="#859CEB"/><path fill-rule="evenodd" d="M791 739A145 157 0 0 1 1081 739A145 157 0 0 1 791 739ZM874 738.500A76 82.5 0 0 0 1026 738.500A76 82.5 0 0 0 874 738.500Z"/><path d="M1021 588H1103V889H1021V768A76 82.5 0 0 0 1021 709Z"/><path fill-rule="evenodd" d="M1192 739A145 157 0 0 1 1482 739A145 157 0 0 1 1192 739ZM1248 738.500A76 82.5 0 0 0 1400 738.500A76 82.5 0 0 0 1248 738.500Z"/><path d="M1171 588H1254V709A76 82.5 0 0 0 1254 768V1010H1171ZM1533 439H1615V721L1721 588H1812L1695 731L1817 889H1721L1615 749V889H1533ZM1856 588H1938V889H1856ZM2007 588H2088V617C2106 594 2135 582 2170 582C2243 582 2286 629 2286 706V889H2204V718C2204 677 2183 656 2147 656C2110 656 2088 680 2088 718V889H2007Z"/><circle cx="1897" cy="497" r="49" fill="#3B67FF"/></svg>
+  <div id="tabs" role="tablist" aria-label="Sketches"></div>
+  <button id="newTab" class="ib" data-tip="New tab · Alt+N" aria-label="New tab">+</button>
+  <div class="grow"></div>
+  <div id="status" role="status"></div>
+  <button id="backupBtn" class="tb" hidden>Backup</button>
+  <button id="fileBtn" class="tb" aria-haspopup="menu">File</button>
+  <button id="exportBtn" class="tb primary" aria-haspopup="menu" data-tip="Export · E" data-tip-r>Export</button>
+  <button id="helpBtn" class="ib" data-tip="Keyboard shortcuts · ?" data-tip-r aria-label="Keyboard shortcuts">?</button>
+</header>
+<main id="stage">
+  <div id="view">
+    <canvas id="grid" aria-hidden="true"></canvas>
+    <svg id="scene" xmlns="http://www.w3.org/2000/svg" aria-label="Diagram"></svg>
+    <svg id="live" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"></svg>
+  </div>
+  <div id="empty"><div class="e1">Think. Sketch. Connect.</div><div class="e2">Start typing or double-click · Tab to connect · ? for keys</div></div>
+  <textarea id="ed" class="idle" aria-label="Diagram canvas and label editor" spellcheck="false" autocomplete="off" autocapitalize="off" maxlength="5000" rows="1"></textarea>
+  <div id="tools" class="float" role="toolbar" aria-label="Tools"></div>
+  <div id="zoom" class="float" role="toolbar" aria-label="Zoom"></div>
+  <a id="credit" class="credit" href="https://github.com/Pashlikson" target="_blank" rel="noopener noreferrer" tabindex="-1" draggable="false">Made by Pashlikson</a>
+  <div id="hud" hidden></div>
+  <div id="toast" role="status" hidden></div>
+</main>
+<dialog id="dlg"></dialog>
+<input id="file" type="file" accept=".json,application/json" hidden>
+<script>
+(function () {
+'use strict';
+// ---- 01-core.js ----
+// Константи, DOM-утиліти, іконки
+const NS = 'http://www.w3.org/2000/svg';
+const SANS = "'Segoe UI Variable Text','Segoe UI',system-ui,sans-serif";
+const MONO = "Consolas,'JetBrains Mono',monospace";
+const COL = { bg: '#1B2030', surf: '#22293A', line: '#5D6B85', text: '#F4F7FF', edge: '#8E9DBB', eng: '#9FB3DE' };
+const KINDS = ['process', 'terminal', 'decision', 'database', 'note'];
+const KIND_NAME = { process: 'Process', terminal: 'Terminal', decision: 'Decision', database: 'Database', note: 'Note' };
+const EDGE_KINDS = ['arrow', 'both', 'dashed'];
+const STATUS = [
+  { name: 'Current', mark: '', color: '#9EABC4' }, { name: 'Problem', mark: '!', color: '#FF806F' },
+  { name: 'Proposed', mark: '✓', color: '#53D6B4' }, { name: 'Unknown', mark: '?', color: '#FFDA79' },
+  { name: 'External', mark: '↗', color: '#85B5FF' }, { name: 'Automation', mark: '⚡\uFE0E', color: '#C4A1FF' }];
+const GAP_X = 80, GAP_Y = 40, SNAP = 8, ZMIN = 0.2, ZMAX = 4, HISTORY = 300;
+
+const $ = id => document.getElementById(id);
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const snap8 = v => Math.round(v / SNAP) * SNAP;
+function fill(e, attrs, kids) {
+  for (const k in attrs) {
+    const v = attrs[k];
+    if (v == null || v === false) continue;
+    if (k === 'text') e.textContent = v;
+    else if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
+    else e.setAttribute(k, v === true ? '' : v);
+  }
+  for (const c of kids) if (c) e.append(c);
+  return e;
+}
+const h = (tag, attrs = {}, ...kids) => fill(document.createElement(tag), attrs, kids);
+const s = (tag, attrs = {}, ...kids) => fill(document.createElementNS(NS, tag), attrs, kids);
+
+const ICONS = {
+  select: 'M5 3l9 6-4.2 1L7.500 14z', hand: 'M9 2v14M2 9h14M9 2L7 4M9 2l2 2M9 16l-2-2M9 16l2-2M2 9l2-2M2 9l2 2M16 9l-2-2M16 9l-2 2',
+  connect: 'M3 13a1.500 1.500 0 1 0 3 0a1.500 1.500 0 1 0-3 0M6 13h3V5h5M12 3l2.500 2L12 7', group: 'M3 6V3h3M12 3h3v3M15 12v3h-3M6 15H3v-3M6.500 6.500h5v5h-5z',
+  undo: 'M6 4L3 7l3 3M3 7h7a4 4 0 0 1 0 8H7', redo: 'M12 4l3 3-3 3M15 7H8a4 4 0 0 0 0 8h3', caret: 'M6 11l3-3 3 3',
+  process: 'M2.500 5h13v8h-13z', terminal: 'M6 5h6a4 4 0 0 1 0 8H6a4 4 0 0 1 0-8z', decision: 'M9 2.500L16 9l-7 6.500L2 9z',
+  database: 'M3 5c0-3 12-3 12 0v8c0 3-12 3-12 0zM3 5c0 3 12 3 12 0', note: 'M3 3h9l3 3v9H3zM12 3v3h3',
+  arrow: 'M2 9h13M12 6l3 3-3 3', both: 'M3 9h12M12 6l3 3-3 3M6 6L3 9l3 3', dashed: 'M2 9h2.500M7 9h2.500M12 9h3M12 6l3 3-3 3'
+};
+const icon = name => s('svg', { class: 'ic', viewBox: '0 0 18 18', 'aria-hidden': 'true' }, s('path', { d: ICONS[name] }));
+
+let toastTimer;
+function toast(msg, bad) {
+  const t = $('toast');
+  t.textContent = msg; t.className = bad ? 'bad' : ''; t.hidden = false;
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, 2800);
+}
+
+// ---- 02-model.js ----
+// Канонічний стан, історія, транзакції, валідація
+let doc;                  // те, що зберігається
+const runtime = new Map(); // tabId -> { sel, undo, redo }: живе лише в пам'яті
+let uidCounter = 0;
+let txn = null;           // незавершена зміна: { tabId, before, sel }
+
+const uid = p => p + (++uidCounter);
+const emptySel = () => ({ nodes: new Set(), edges: new Set(), group: null });
+const tab = () => doc.tabs.find(t => t.id === doc.activeTabId);
+function rt(id = doc.activeTabId) {
+  if (!runtime.has(id)) runtime.set(id, { sel: emptySel(), undo: [], redo: [] });
+  return runtime.get(id);
+}
+const nodeById = (id, t = tab()) => t.nodes.find(n => n.id === id);
+const edgeById = (id, t = tab()) => t.edges.find(e => e.id === id);
+const groupById = (id, t = tab()) => t.groups.find(g => g.id === id);
+const groupOf = (id, t = tab()) => t.groups.find(g => g.members.includes(id));
+
+function newTab(title) {
+  return { id: uid('t'), title: title || 'Sketch ' + doc.nextSketch++, view: { x: 0, y: 0, zoom: 1 }, nodes: [], edges: [], groups: [] };
+}
+function freshDoc() {
+  doc = { format: 'napkin', version: 1, activeTabId: '', nextSketch: 1, tabs: [], settings: { grid: true, snap: true } };
+  runtime.clear();
+  const t = newTab(); doc.tabs.push(t); doc.activeTabId = t.id;
+}
+
+const snapshot = t => JSON.stringify({ nodes: t.nodes, edges: t.edges, groups: t.groups });
+function loadContent(t, str) { const c = JSON.parse(str); t.nodes = c.nodes; t.edges = c.edges; t.groups = c.groups; }
+const copySel = x => ({ nodes: new Set(x.nodes), edges: new Set(x.edges), group: x.group });
+function pruneSel(t) {
+  const x = rt(t.id).sel;
+  for (const id of x.nodes) if (!nodeById(id, t)) x.nodes.delete(id);
+  for (const id of x.edges) if (!edgeById(id, t)) x.edges.delete(id);
+  if (x.group && !groupById(x.group, t)) x.group = null;
+}
+function normalize(t) {
+  const ids = new Set(t.nodes.map(n => n.id));
+  t.edges = t.edges.filter(e => ids.has(e.from) && ids.has(e.to) && e.from !== e.to);
+  for (const g of t.groups) g.members = g.members.filter(m => ids.has(m));
+  t.groups = t.groups.filter(g => g.members.length >= 2);
+  pruneSel(t);
+}
+
+function txnBegin() { txn = { tabId: doc.activeTabId, before: snapshot(tab()), sel: copySel(rt().sel) }; }
+function txnCommit(merge) {
+  const x = txn, t = tab(), r = rt(); txn = null;
+  if (!x) return false;
+  normalize(t);
+  if (snapshot(t) === x.before) return false;
+  if (!(merge && r.undo.length)) { r.undo.push({ c: x.before, sel: x.sel }); if (r.undo.length > HISTORY) r.undo.shift(); }
+  r.redo = [];
+  dirty();
+  return true;
+}
+function txnCancel() {
+  if (!txn) return;
+  loadContent(tab(), txn.before); rt().sel = txn.sel; txn = null; pruneSel(tab()); dirty();
+}
+// fn повертає false, щоб відмовитися від зміни
+function mutate(fn, merge) {
+  finishInput(); txnBegin();
+  if (fn(tab()) === false) { txnCancel(); flush(); return false; }
+  const ok = txnCommit(merge); flush(); return ok;
+}
+function timeTravel(from, to) {
+  finishInput();
+  const r = rt(), t = tab(), item = r[from].pop();
+  if (!item) return;
+  r[to].push({ c: snapshot(t), sel: copySel(r.sel) });
+  loadContent(t, item.c); r.sel = copySel(item.sel); pruneSel(t); dirty(); flush();
+}
+
+function findDuplicate(t, e) {
+  return t.edges.find(o => o.id !== e.id && o.kind === e.kind && o.label === e.label &&
+    ((o.from === e.from && o.to === e.to) || (e.kind === 'both' && o.from === e.to && o.to === e.from)));
+}
+
+// Клонує вміст із новими ID; ребра й групи беруться лише повністю внутрішні
+function cloneParts(src, ids) {
+  const map = new Map(), nodes = [];
+  for (const n of src.nodes) if (!ids || ids.has(n.id)) { const id = uid('n'); map.set(n.id, id); nodes.push({ ...n, id }); }
+  const edges = src.edges.filter(e => map.has(e.from) && map.has(e.to)).map(e => ({ ...e, id: uid('e'), from: map.get(e.from), to: map.get(e.to) }));
+  const groups = src.groups.filter(g => g.members.every(m => map.has(m))).map(g => ({ ...g, id: uid('g'), members: g.members.map(m => map.get(m)) }));
+  return { nodes, edges, groups };
+}
+
+// Сувора перевірка зовнішніх даних. Повертає очищену копію або кидає Error.
+function validateDoc(d) {
+  const bad = m => { throw new Error(m); };
+  const obj = v => v !== null && typeof v === 'object' && !Array.isArray(v);
+  const num = v => typeof v === 'number' && Number.isFinite(v) && Math.abs(v) <= 1e7;
+  const str = (v, max) => typeof v === 'string' && v.length <= max;
+  const idOk = v => typeof v === 'string' && /^[\w-]{1,64}$/.test(v);
+  if (!obj(d) || d.format !== 'napkin') bad('Not a Napkin file');
+  if (d.version !== 1) bad('Unsupported version');
+  if (!Array.isArray(d.tabs) || !d.tabs.length || d.tabs.length > 1000) bad('No tabs');
+  const tabIds = new Set();
+  const tabs = d.tabs.map(t => {
+    if (!obj(t) || !idOk(t.id) || tabIds.has(t.id)) bad('Bad tab id');
+    tabIds.add(t.id);
+    if (!str(t.title, 80) || !t.title.trim()) bad('Bad tab title');
+    const v = t.view;
+    if (!obj(v) || !num(v.x) || !num(v.y) || !num(v.zoom) || v.zoom < ZMIN || v.zoom > ZMAX) bad('Bad view');
+    if (![t.nodes, t.edges, t.groups].every(Array.isArray)) bad('Bad tab content');
+    const ids = new Set(), nodeIds = new Set(), grouped = new Set();
+    const take = id => { if (!idOk(id) || ids.has(id)) bad('Bad or repeated id'); ids.add(id); };
+    const nodes = t.nodes.map(n => {
+      if (!obj(n)) bad('Bad block');
+      take(n.id); nodeIds.add(n.id);
+      if (!KINDS.includes(n.kind) || !str(n.label, 5000) || !num(n.x) || !num(n.y) || !Number.isInteger(n.status) || n.status < 0 || n.status > 5) bad('Bad block');
+      return { id: n.id, kind: n.kind, label: n.label, x: n.x, y: n.y, status: n.status };
+    });
+    const edges = t.edges.map(e => {
+      if (!obj(e)) bad('Bad arrow');
+      take(e.id);
+      if (!EDGE_KINDS.includes(e.kind) || !str(e.label, 5000) || !nodeIds.has(e.from) || !nodeIds.has(e.to) || e.from === e.to) bad('Bad arrow');
+      return { id: e.id, from: e.from, to: e.to, kind: e.kind, label: e.label };
+    });
+    const groups = t.groups.map(g => {
+      if (!obj(g)) bad('Bad group');
+      take(g.id);
+      if (!str(g.label, 5000) || !Array.isArray(g.members) || g.members.length < 2) bad('Bad group');
+      for (const m of g.members) { if (!nodeIds.has(m) || grouped.has(m)) bad('Bad group member'); grouped.add(m); }
+      return { id: g.id, label: g.label, members: g.members.slice() };
+    });
+    return { id: t.id, title: t.title.trim(), view: { x: v.x, y: v.y, zoom: v.zoom }, nodes, edges, groups };
+  });
+  const st = obj(d.settings) ? d.settings : {};
+  return {
+    format: 'napkin', version: 1, tabs, activeTabId: tabIds.has(d.activeTabId) ? d.activeTabId : tabs[0].id,
+    nextSketch: Number.isSafeInteger(d.nextSketch) && d.nextSketch > 0 ? d.nextSketch : tabs.length + 1,
+    settings: { grid: st.grid !== false, snap: st.snap !== false }
+  };
+}
+function bumpUid(d) {
+  for (const t of d.tabs) for (const o of [t, ...t.nodes, ...t.edges, ...t.groups]) {
+    const m = /(\d{1,12})$/.exec(o.id); if (m) uidCounter = Math.max(uidCounter, +m[1]);
+  }
+}
+
+// ---- 03-geometry.js ----
+// Вимірювання тексту, розміри фігур, порти, маршрути, розміщення
+const measureEl = s('text', { 'xml:space': 'preserve' });
+document.body.append(s('svg', { width: 1, height: 1, 'aria-hidden': 'true', style: 'position:absolute;left:0;top:0;visibility:hidden;pointer-events:none' }, measureEl));
+const FONT = { node: { size: 15, weight: 500, lh: 20, family: SANS }, edge: { size: 12, weight: 500, lh: 16, family: SANS }, group: { size: 11, weight: 400, lh: 14, family: MONO } };
+const widths = new Map();
+let measureFont = '';
+function textWidth(str, font) {
+  const key = font + '\0' + str;
+  let w = widths.get(key);
+  if (w === undefined) {
+    if (measureFont !== font) {
+      const f = FONT[font]; measureFont = font;
+      measureEl.setAttribute('font-family', f.family); measureEl.setAttribute('font-size', f.size); measureEl.setAttribute('font-weight', f.weight);
+    }
+    measureEl.textContent = str; w = measureEl.getComputedTextLength();
+    if (widths.size > 20000) widths.clear();
+    widths.set(key, w);
+  }
+  return w;
+}
+const segmenter = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
+function wrap(text, max, font) {
+  const out = [];
+  for (const para of text.replace(/\r\n?/g, '\n').replace(/\t/g, '  ').split('\n')) {
+    let line = '';
+    for (const word of para.split(/(?<= )/)) {
+      if (textWidth((line + word).trimEnd(), font) <= max) { line += word; continue; }
+      if (line) { out.push(line.trimEnd()); line = ''; }
+      if (textWidth(word.trimEnd(), font) <= max) { line = word; continue; }
+      for (const { segment } of segmenter.segment(word)) {
+        if (line && textWidth(line + segment, font) > max) { out.push(line); line = ''; }
+        line += segment;
+      }
+    }
+    out.push(line.trimEnd());
+  }
+  return { lines: out, w: Math.max(...out.map(l => textWidth(l, font))), h: out.length * FONT[font].lh };
+}
+
+const sizes = new Map();
+const up8 = v => Math.ceil(v / 8) * 8;
+// { w, h, lines, tw: ширина тексту для редактора, cy: центр тексту відносно верху }
+function sizeOf(n) {
+  const key = n.kind + '\0' + n.label;
+  let r = sizes.get(key);
+  if (r) return r;
+  if (n.kind === 'decision') {
+    const t = wrap(n.label, 142, 'node');
+    const w = clamp(up8(2 * (t.w + 18)), 160, 320), hh = Math.max(88, 2 * Math.ceil((t.h + 10) / (1 - (t.w + 18) / w) / 2));
+    r = { w, h: hh, lines: t.lines, tw: 142, cy: hh / 2 };
+  } else {
+    const px = n.kind === 'terminal' ? 22 : 16, t = wrap(n.label, 320 - 2 * px, 'node');
+    const w = clamp(up8(t.w + 2 * px), 160, 320), db = n.kind === 'database';
+    const hh = db ? Math.max(76, t.h + 48) : Math.max(60, t.h + 28 + (n.kind === 'note' ? 4 : 0));
+    r = { w, h: hh, lines: t.lines, tw: 320 - 2 * px, cy: db ? hh / 2 + 7 : hh / 2 };
+  }
+  if (sizes.size > 5000) sizes.clear();
+  sizes.set(key, r);
+  return r;
+}
+const rectOf = n => { const z = sizeOf(n); return { x: n.x, y: n.y, w: z.w, h: z.h, kind: n.kind }; };
+function union(rects) {
+  let a = Infinity, b = Infinity, c = -Infinity, d = -Infinity;
+  for (const r of rects) { a = Math.min(a, r.x); b = Math.min(b, r.y); c = Math.max(c, r.x + r.w); d = Math.max(d, r.y + r.h); }
+  return a === Infinity ? null : { x: a, y: b, w: c - a, h: d - b };
+}
+const overlap = (a, b, mx = 0, my = 0) => a.x < b.x + b.w + mx && b.x < a.x + a.w + mx && a.y < b.y + b.h + my && b.y < a.y + a.h + my;
+const inside = (r, x, y) => x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h;
+const groupRect = (g, map) => { const r = union(g.members.map(m => rectOf(map.get(m)))); return { x: r.x - 24, y: r.y - 24, w: r.w + 48, h: r.h + 48 }; };
+
+function shapePath(kind, w, hh) {
+  const rr = (r) => `M${r} 0H${w - r}A${r} ${r} 0 0 1 ${w} ${r}V${hh - r}A${r} ${r} 0 0 1 ${w - r} ${hh}H${r}A${r} ${r} 0 0 1 0 ${hh - r}V${r}A${r} ${r} 0 0 1 ${r} 0Z`;
+  if (kind === 'terminal') return rr(30);
+  if (kind === 'decision') return `M${w / 2} 0L${w} ${hh / 2}L${w / 2} ${hh}L0 ${hh / 2}Z`;
+  if (kind === 'database') return `M0 10A${w / 2} 10 0 0 1 ${w} 10V${hh - 10}A${w / 2} 10 0 0 1 0 ${hh - 10}Z`;
+  if (kind === 'note') return `M4 0H${w - 16}L${w} 16V${hh - 4}A4 4 0 0 1 ${w - 4} ${hh}H4A4 4 0 0 1 0 ${hh - 4}V4A4 4 0 0 1 4 0Z`;
+  return rr(8);
+}
+const foldPath = (kind, w) => kind === 'database' ? `M0 10A${w / 2} 10 0 0 0 ${w} 10` : kind === 'note' ? `M${w - 16} 0V16H${w}` : '';
+
+const DIR = { r: [1, 0], l: [-1, 0], b: [0, 1], t: [0, -1] };
+// Точка на контурі фігури зі зсувом off уздовж сторони
+function portPoint(r, side, off = 0) {
+  const [dx, dy] = DIR[side], half = (dx ? r.h : r.w) / 2, k = clamp(off, -half * 0.7, half * 0.7);
+  let inset = 0;
+  if (k && r.kind === 'decision') inset = Math.abs(k) / half * (dx ? r.w : r.h) / 2;
+  else if (k && r.kind === 'terminal' && dx) { const over = Math.max(0, Math.abs(k) - (half - 30)); inset = 30 - Math.sqrt(Math.max(0, 900 - over * over)); }
+  else if (k && r.kind === 'database' && dy) inset = 10 * (1 - Math.sqrt(1 - (k / half) ** 2));
+  const cx = r.x + r.w / 2, cy = r.y + r.h / 2;
+  return dx ? { x: cx + dx * (r.w / 2 - inset), y: cy + k } : { x: cx + k, y: cy + dy * (r.h / 2 - inset) };
+}
+
+const SIDES = ['r', 'l', 'b', 't'];
+function connectPorts(a, sa, b, sb, off, lane) {
+  const p = portPoint(a, sa, off), q = portPoint(b, sb, off), da = DIR[sa], db = DIR[sb], hor = da[0] !== 0;
+  // u: вісь виходу, v: поперечна
+  const P = hor ? [p.x, p.y] : [p.y, p.x], Q = hor ? [q.x, q.y] : [q.y, q.x], sg = hor ? da[0] : da[1];
+  const pt = (u, v) => hor ? { x: u, y: v } : { x: v, y: u };
+  if (da[0] === -db[0] && da[1] === -db[1]) {
+    const gap = (Q[0] - P[0]) * sg;
+    if (gap < 20) return null;
+    if (Math.abs(P[1] - Q[1]) <= 6) { const v = (P[1] + Q[1]) / 2; return { pts: [pt(P[0], v), pt(Q[0], v)], cost: gap + (hor ? 0 : 20) }; }
+    const room = Math.max(0, gap / 2 - 14), shift = clamp(lane - off * Math.sign((Q[1] - P[1]) * sg), -room, room);
+    const m = (P[0] + Q[0]) / 2 + shift;
+    return { pts: [pt(P[0], P[1]), pt(m, P[1]), pt(m, Q[1]), pt(Q[0], Q[1])], cost: gap + Math.abs(P[1] - Q[1]) + (hor ? 10 : 40) };
+  }
+  if (sa === sb) {
+    const m = (sg > 0 ? Math.max(P[0], Q[0]) : Math.min(P[0], Q[0])) + sg * (24 + off + Math.abs(off));
+    return { pts: [pt(P[0], P[1]), pt(m, P[1]), pt(m, Q[1]), pt(Q[0], Q[1])], cost: Math.abs(m - P[0]) + Math.abs(m - Q[0]) + Math.abs(P[1] - Q[1]) + 140 };
+  }
+  const c = hor ? { x: q.x, y: p.y } : { x: p.x, y: q.y };
+  if ((c.x - p.x) * da[0] + (c.y - p.y) * da[1] < 14 || (c.x - q.x) * db[0] + (c.y - q.y) * db[1] < 14) return null;
+  return { pts: [p, c, q], cost: Math.abs(p.x - q.x) + Math.abs(p.y - q.y) + 70 };
+}
+function crossings(pts, rects) {
+  let n = 0;
+  for (let i = 1; i < pts.length; i++) {
+    const a = pts[i - 1], b = pts[i], x1 = Math.min(a.x, b.x), x2 = Math.max(a.x, b.x), y1 = Math.min(a.y, b.y), y2 = Math.max(a.y, b.y);
+    for (const r of rects) if (x1 < r.x + r.w - 2 && x2 > r.x + 2 && y1 < r.y + r.h - 2 && y2 > r.y + 2) n++;
+  }
+  return n;
+}
+function bestRoute(a, b, off, lane, others) {
+  const cand = [];
+  for (const sa of SIDES) for (const sb of SIDES) {
+    const c = connectPorts(a, sa, b, sb, off, lane);
+    if (c) { c.cost += 2000 * crossings(c.pts, [a, b]); cand.push(c); }
+  }
+  cand.sort((x, y) => x.cost - y.cost);
+  let best = null, bc = Infinity;
+  for (const c of cand) {
+    if (c.cost >= bc) break;
+    const total = c.cost + 400 * crossings(c.pts, others);
+    if (total < bc) { bc = total; best = c; }
+  }
+  return best.pts;
+}
+const f1 = v => Math.round(v * 100) / 100;
+function roundedPath(pts, r = 6) {
+  let d = `M${f1(pts[0].x)} ${f1(pts[0].y)}`;
+  for (let i = 1; i < pts.length - 1; i++) {
+    const a = pts[i - 1], p = pts[i], b = pts[i + 1];
+    const la = Math.hypot(p.x - a.x, p.y - a.y), lb = Math.hypot(b.x - p.x, b.y - p.y), k = Math.min(r, la / 2, lb / 2);
+    if (k < 0.5) { d += `L${f1(p.x)} ${f1(p.y)}`; continue; }
+    d += `L${f1(p.x - (p.x - a.x) / la * k)} ${f1(p.y - (p.y - a.y) / la * k)}Q${f1(p.x)} ${f1(p.y)} ${f1(p.x + (b.x - p.x) / lb * k)} ${f1(p.y + (b.y - p.y) / lb * k)}`;
+  }
+  const z = pts[pts.length - 1];
+  return d + `L${f1(z.x)} ${f1(z.y)}`;
+}
+function trimEnd(pts, d) { // коротить останній сегмент під наконечник
+  const n = pts.length, a = pts[n - 2], b = pts[n - 1], l = Math.hypot(b.x - a.x, b.y - a.y), k = Math.min(d, l * 0.8) / (l || 1);
+  return [...pts.slice(0, -1), { x: b.x - (b.x - a.x) * k, y: b.y - (b.y - a.y) * k }];
+}
+function headPath(a, b) {
+  const l = Math.hypot(b.x - a.x, b.y - a.y) || 1, ux = (b.x - a.x) / l, uy = (b.y - a.y) / l, bx = b.x - ux * 8, by = b.y - uy * 8;
+  return `M${f1(b.x)} ${f1(b.y)}L${f1(bx - uy * 4)} ${f1(by + ux * 4)}L${f1(bx + uy * 4)} ${f1(by - ux * 4)}Z`;
+}
+// Підпис на найдовшому сегменті; якщо місце зайняте вузлом чи іншим підписом, пробує інші точки маршруту
+function labelBox(e, pts, blocks = [], placed = []) {
+  if (!e.label) return null;
+  const segs = [];
+  for (let i = 1; i < pts.length; i++) segs.push({ i, a: pts[i - 1], b: pts[i], len: Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y) });
+  const len = i => segs[i - 1].len;
+  segs.sort((p, q) => q.len - p.len);
+  let best = null, score = Infinity;
+  segs.forEach((g, rank) => {
+    const hor = Math.abs(g.a.y - g.b.y) < 0.5, room = hor ? g.len - 26 : pts.length === 4 && g.i === 2 ? 2 * Math.min(len(1), len(3)) - 16 : 160;
+    const t = wrap(e.label, clamp(room, 60, 180), 'edge'), w = Math.ceil(t.w) + 10, hh = t.h + 4;
+    for (const f of [0.5, 0.35, 0.65, 0.2, 0.8]) {
+      const box = { x: g.a.x + (g.b.x - g.a.x) * f - w / 2, y: g.a.y + (g.b.y - g.a.y) * f - hh / 2, w, h: hh, lines: t.lines };
+      let v = rank * 3 + Math.abs(f - 0.5) + (g.len < (hor ? w : hh) ? 4 : 0);
+      for (const r of placed) if (overlap(box, r, 2, 2)) v += 100;
+      for (const r of blocks) if (overlap(box, r)) v += 30;
+      if (v < score) { score = v; best = box; }
+      if (v === 0) return;
+    }
+  });
+  return best;
+}
+
+// Усі маршрути вкладки: Map edgeId -> { pts, d, label }
+function routeAll(t) {
+  const rects = new Map(t.nodes.map(n => [n.id, rectOf(n)])), all = [...rects.values()];
+  const pairs = new Map(), outs = new Map(), sources = new Map();
+  for (const e of t.edges) {
+    const k = e.from < e.to ? e.from + '|' + e.to : e.to + '|' + e.from;
+    (pairs.get(k) || pairs.set(k, []).get(k)).push(e);
+    outs.set(e.from, (outs.get(e.from) || 0) + 1);
+    (sources.get(e.to) || sources.set(e.to, new Set()).get(e.to)).add(e.from);
+  }
+  const res = new Map();
+  for (const list of pairs.values()) {
+    const step = list.length > 1 && list.some(e => e.label) ? 22 : 14;
+    list.forEach((e, i) => {
+      const a = rects.get(e.from), b = rects.get(e.to);
+      // Окремі «доріжки» джерел, коли віяла перетинаються в одному каналі
+      const src = sources.get(e.to), busy = src.size > 1 && [...src].some(x => outs.get(x) > 1);
+      const lane = busy ? (((Math.round((a.y + a.h / 2) / 100) % 3) + 3) % 3 - 1) * 13 : 0;
+      const pts = bestRoute(a, b, (i - (list.length - 1) / 2) * step, lane, all.filter(r => r !== a && r !== b));
+      res.set(e.id, { pts, label: null });
+    });
+  }
+  const placed = [];
+  for (const e of t.edges) if (e.label) { const r = res.get(e.id); r.label = labelBox(e, r.pts, all, placed); placed.push(r.label); }
+  return res;
+}
+// Повні межі графа для Fit та експорту
+function contentBounds(t) {
+  const map = new Map(t.nodes.map(n => [n.id, n])), rs = t.nodes.map(rectOf);
+  for (const n of t.nodes) if (n.status) { const b = badgePos(n); rs.push({ x: n.x + b.x, y: n.y + b.y, w: 18, h: 18 }); }
+  for (const g of t.groups) { const r = groupRect(g, map); rs.push(r, { x: r.x, y: r.y, w: textWidth(oneLine(g.label), 'group') * 1.02 + 20, h: 20 }); }
+  for (const r of routeAll(t).values()) { for (const p of r.pts) rs.push({ x: p.x - 4, y: p.y - 4, w: 8, h: 8 }); if (r.label) rs.push(r.label); }
+  return union(rs);
+}
+const oneLine = x => x.replace(/\s*\n\s*/g, ' ');
+function badgePos(n) {
+  const z = sizeOf(n);
+  return n.kind === 'decision' ? { x: z.w / 4 - 9, y: z.h / 4 - 9 } : { x: 10, y: n.kind === 'database' ? -6 : -9 };
+}
+
+// Найближче вільне місце в тому ж стовпці
+function freeSpot(r, skip, step = 1) {
+  const list = tab().nodes.filter(n => n.id !== skip).map(rectOf);
+  for (let i = 0; i <= list.length; i++) {
+    const hit = list.filter(o => overlap(r, o, 24, GAP_Y - 1));
+    if (!hit.length) break;
+    r.y = step > 0 ? Math.min(...hit.map(o => o.y + o.h)) + GAP_Y : Math.max(...hit.map(o => o.y)) - GAP_Y - r.h;
+  }
+  return r;
+}
+function placeBy(n, ref, dir) {
+  const z = sizeOf(n), r = rectOf(ref), cx = r.x + r.w / 2 - z.w / 2, cy = r.y + r.h / 2 - z.h / 2;
+  const p = { right: [r.x + r.w + GAP_X, cy], left: [r.x - GAP_X - z.w, cy], below: [r.x, r.y + r.h + GAP_Y], down: [cx, r.y + r.h + GAP_Y], up: [cx, r.y - GAP_Y - z.h] }[dir];
+  const q = freeSpot({ x: p[0], y: p[1], w: z.w, h: z.h }, n.id, dir === 'up' ? -1 : 1);
+  n.x = q.x; n.y = q.y;
+}
+
+// ---- 04-render.js ----
+// Побудова SVG (спільна для екрана й експорту) та keyed-оновлення екрана
+function textEl(lines, x, y, font, color, anchor = 'middle') {
+  const f = FONT[font];
+  return s('text', { class: 'label', 'font-family': f.family, 'font-size': f.size, 'font-weight': f.weight, fill: color, 'text-anchor': anchor, 'xml:space': 'preserve' },
+    ...lines.map((l, i) => s('tspan', { x: f1(x), y: f1(y + i * f.lh + f.lh * 0.5 + f.size * 0.35), text: l })));
+}
+function buildNode(n, forExport) {
+  const z = sizeOf(n), st = STATUS[n.status], d = shapePath(n.kind, z.w, z.h), stroke = n.status ? st.color : COL.line, fold = foldPath(n.kind, z.w);
+  const g = s('g', { class: 'node', 'data-n': n.id });
+  if (!forExport) g.append(s('path', { class: 'halo', d }));
+  g.append(s('path', { class: 'shape', d, fill: COL.surf, stroke, 'stroke-width': 1.25, 'stroke-linejoin': 'round' }));
+  if (n.status) g.append(s('path', { d, fill: st.color, 'fill-opacity': 0.08, 'pointer-events': 'none' }));
+  if (fold) g.append(s('path', { class: 'fold', d: fold, fill: 'none', stroke, 'stroke-width': 1.25 }));
+  g.append(textEl(z.lines, z.w / 2, z.cy - z.lines.length * 10, 'node', COL.text));
+  if (n.status) {
+    const b = badgePos(n);
+    g.append(s('rect', { x: b.x, y: b.y, width: 18, height: 18, rx: 5, fill: COL.bg, stroke: st.color, 'stroke-width': 1.25 }),
+      s('text', { x: b.x + 9, y: b.y + 13.2, 'font-family': SANS, 'font-size': 12, 'font-weight': 700, fill: st.color, 'text-anchor': 'middle', text: st.mark }));
+  }
+  if (!forExport) {
+    const m = 6; // контур фокусу трохи більший за фігуру
+    g.append(s('path', { class: 'kf', d: shapePath(n.kind, z.w + 2 * m, z.h + 2 * m), transform: `translate(${-m} ${-m})` }), s('title', { text: n.status ? st.name : '' }));
+  }
+  return g;
+}
+function buildEdge(e, r, forExport) {
+  const pts = r.pts, n = pts.length, both = e.kind === 'both';
+  let line = trimEnd(pts, 6);
+  if (both) line = trimEnd(line.slice().reverse(), 6).reverse();
+  const g = s('g', { class: 'edge', 'data-e': e.id });
+  if (!forExport) g.append(s('path', { d: roundedPath(pts), fill: 'none', stroke: 'transparent', 'stroke-width': 14 }));
+  g.append(s('path', { class: 'ln', d: roundedPath(line), fill: 'none', stroke: COL.edge, 'stroke-width': 1.5, 'stroke-dasharray': e.kind === 'dashed' ? '6 4' : null }),
+    s('path', { class: 'hd', d: headPath(pts[n - 2], pts[n - 1]), fill: COL.edge }),
+    both ? s('path', { class: 'hd', d: headPath(pts[1], pts[0]), fill: COL.edge }) : s('circle', { class: 'dt', cx: f1(pts[0].x), cy: f1(pts[0].y), r: 2.5, fill: COL.edge }));
+  return g;
+}
+function buildEdgeLabel(e, b) {
+  return s('g', { class: 'elabel', 'data-e': e.id }, s('rect', { x: f1(b.x), y: f1(b.y), width: b.w, height: b.h, rx: 4, fill: COL.bg }),
+    textEl(b.lines, b.x + b.w / 2, b.y + 2, 'edge', '#D3DDF5'));
+}
+function buildGroup(g, r, forExport) {
+  const label = oneLine(g.label);
+  return s('g', { class: 'group', 'data-g': g.id },
+    s('rect', { class: 'frame', x: r.x, y: r.y, width: r.w, height: r.h, rx: 10, fill: '#22293A', 'fill-opacity': 0.25, stroke: COL.line, 'stroke-opacity': 0.6, 'stroke-width': 1.25, 'stroke-dasharray': '6 4' }),
+    !forExport && s('rect', { class: 'ghit', x: r.x, y: r.y, width: r.w, height: r.h, rx: 10 }),
+    !forExport && s('rect', { class: 'gtop', x: r.x, y: r.y, width: r.w, height: 16 }),
+    textEl([label], r.x + 11, r.y + 3, 'group', COL.eng, 'start'));
+}
+
+const view = $('view'), scene = $('scene'); // view: область подій, scene: композитний шар зі схемою
+// live: окремий шар для того, що рухається зараз, та оверлея. Нерухома схема при drag не перемальовується.
+const live = $('live'), layer = {}, lifted = {};
+const world = s('g'), liveWorld = s('g');
+for (const k of ['groups', 'edges', 'nodes', 'labels']) { world.append(layer[k] = s('g')); liveWorld.append(lifted[k] = s('g')); }
+liveWorld.append(layer.over = s('g'));
+scene.append(world); live.append(liveWorld);
+let drawn = { tab: null, nodes: new Map(), edges: new Map(), labels: new Map(), groups: new Map() };
+let routes = new Map();
+let hoverId = null, flashId = null, guides = [], marquee = null, tempPath = '', aimId = null;
+let cam = { x: 0, y: 0, zoom: 1 }; // показана камера; tab().view: цільова
+let camAnim = 0;
+
+const toWorld = (cx, cy) => { const b = view.getBoundingClientRect(); return { x: (cx - b.left - cam.x) / cam.zoom, y: (cy - b.top - cam.y) / cam.zoom }; };
+const toScreen = (x, y) => ({ x: x * cam.zoom + cam.x, y: y * cam.zoom + cam.y });
+const stageSize = () => ({ w: view.clientWidth, h: view.clientHeight });
+
+function sync(store, parent, items, keyOf, make) {
+  const seen = new Set();
+  for (const it of items) {
+    seen.add(it.id);
+    const key = keyOf(it); let o = store.get(it.id);
+    if (!o || o.key !== key) {
+      const e = make(it);
+      if (o) o.el.replaceWith(e); else parent.append(e);
+      o = { el: e, key, cls: e.getAttribute('class'), pos: '' }; o.base = o.cls;
+      store.set(it.id, o);
+    }
+  }
+  for (const [id, o] of store) if (!seen.has(id)) { o.el.remove(); store.delete(id); }
+}
+const setCls = (o, extra) => { const c = o.base + extra; if (c !== o.cls) { o.cls = c; o.el.setAttribute('class', c); } };
+
+let frame = 0;
+function schedule() { if (!frame) frame = requestAnimationFrame(() => { frame = 0; gestureFrame(); flush(); }); }
+
+function flush() {
+  const t = tab(), x = rt().sel;
+  if (drawn.tab !== t.id) {
+    for (const k of ['nodes', 'edges', 'labels', 'groups']) drawn[k].clear();
+    for (const k in layer) layer[k].replaceChildren();
+    for (const k in lifted) lifted[k].replaceChildren();
+    drawn.tab = t.id; hoverId = null;
+  }
+  const map = new Map(t.nodes.map(n => [n.id, n]));
+  sync(drawn.nodes, layer.nodes, t.nodes, n => n.kind + n.status + n.label, n => buildNode(n));
+  const one = x.nodes.size === 1 && !x.edges.size;
+  for (const n of t.nodes) {
+    const o = drawn.nodes.get(n.id), pos = `translate(${f1(n.x)} ${f1(n.y)})`;
+    if (o.pos !== pos) { o.pos = pos; o.el.setAttribute('transform', pos); }
+    setCls(o, (x.nodes.has(n.id) ? one ? ' sel one' : ' sel' : '') + (aimId === n.id ? ' aim' : '') + (editor && editor.id === n.id ? ' editing' : ''));
+  }
+  routes = routeAll(t);
+  const ek = e => { const r = routes.get(e.id); return e.kind + '|' + r.pts.map(p => f1(p.x) + ',' + f1(p.y)).join(' '); };
+  sync(drawn.edges, layer.edges, t.edges, ek, e => buildEdge(e, routes.get(e.id)));
+  sync(drawn.labels, layer.labels, t.edges.filter(e => routes.get(e.id).label), e => ek(e) + e.label, e => buildEdgeLabel(e, routes.get(e.id).label));
+  for (const m of [drawn.edges, drawn.labels]) for (const [id, o] of m) setCls(o, (x.edges.has(id) ? ' sel' : '') + (flashId === id ? ' flash' : '') + (editor && editor.id === id ? ' editing' : ''));
+  const gr = new Map(t.groups.map(g => [g.id, groupRect(g, map)]));
+  sync(drawn.groups, layer.groups, t.groups, g => { const r = gr.get(g.id); return [r.x, r.y, r.w, r.h, g.label].join('|'); }, g => buildGroup(g, gr.get(g.id)));
+  for (const [id, o] of drawn.groups) setCls(o, (x.group === id ? ' sel' : '') + (editor && editor.id === id ? ' editing' : ''));
+  drawOverlay(t, x, map);
+  drawCamera();
+  updateChrome();
+}
+
+function liftMoving(ids) {
+  const t = tab(), mv = (k, id) => { const o = drawn[k].get(id); if (o) lifted[k].append(o.el); };
+  for (const g of t.groups) if (g.members.some(m => ids.has(m))) mv('groups', g.id);
+  for (const n of t.nodes) if (ids.has(n.id)) mv('nodes', n.id);
+  for (const e of t.edges) if (ids.has(e.from) || ids.has(e.to)) { mv('edges', e.id); mv('labels', e.id); }
+}
+function dropLifted() { // повертає елементи на місце, зберігаючи порядок накладання
+  const t = tab();
+  for (const [k, list] of [['groups', t.groups], ['nodes', t.nodes], ['edges', t.edges], ['labels', t.edges]]) {
+    if (!lifted[k].firstChild) continue;
+    let next = null;
+    for (let i = list.length - 1; i >= 0; i--) { const o = drawn[k].get(list[i].id); if (!o) continue; if (o.el.parentNode === lifted[k]) layer[k].insertBefore(o.el, next); next = o.el; }
+    lifted[k].replaceChildren();
+  }
+}
+
+let overKey = '';
+function drawOverlay(t, x, map) {
+  const portIds = new Set();
+  if (!editor && !linking && !(gesture && gesture.moved)) {
+    if (hoverId && map.has(hoverId)) portIds.add(hoverId);
+    if (x.nodes.size === 1 && !x.edges.size) portIds.add([...x.nodes][0]);
+  }
+  const selEdge = !editor && !gesture && x.edges.size === 1 && !x.nodes.size ? routes.get([...x.edges][0]) : null;
+  const key = JSON.stringify([[...portIds].map(i => [i, rectOf(map.get(i))]), selEdge && selEdge.pts, guides, marquee, tempPath, cam.zoom, [...x.edges]]);
+  if (key === overKey && layer.over.childNodes.length) return;
+  overKey = key;
+  const k = 1 / clamp(cam.zoom, 0.6, 1.6), px = 1 / cam.zoom, out = [];
+  for (const id of portIds) {
+    const r = rectOf(map.get(id));
+    for (const side of SIDES) {
+      const p = portPoint(r, side);
+      out.push(s('g', {}, s('circle', { class: 'ph', 'data-port': side, 'data-of': id, cx: p.x, cy: p.y, r: 11 * k }), s('circle', { class: 'port', cx: p.x, cy: p.y, r: 4.5 * k })));
+    }
+  }
+  if (selEdge) {
+    const id = [...x.edges][0], p = selEdge.pts;
+    out.push(s('circle', { class: 'eh', 'data-end': 'from', 'data-of': id, cx: p[0].x, cy: p[0].y, r: 6 * k }), s('circle', { class: 'eh', 'data-end': 'to', 'data-of': id, cx: p[p.length - 1].x, cy: p[p.length - 1].y, r: 6 * k }));
+  }
+  for (const g of guides) out.push(s('path', { class: 'guide', d: `M${g[0]} ${g[1]}L${g[2]} ${g[3]}`, 'stroke-width': px }));
+  if (marquee) out.push(s('rect', { class: 'marquee', x: marquee.x, y: marquee.y, width: marquee.w, height: marquee.h, 'stroke-width': px }));
+  if (tempPath) out.push(s('path', { class: 'temp', d: tempPath }));
+  layer.over.replaceChildren(...out);
+}
+
+const grid = $('grid'), gctx = grid.getContext('2d');
+let gridKey = '', sceneZoom = 0;
+function drawCamera() {
+  const { w, h: hh } = stageSize(), dpr = window.devicePixelRatio || 1, px1 = v => Math.round(v * dpr) / dpr;
+  scene.style.transform = live.style.transform = `translate(${px1(cam.x)}px,${px1(cam.y)}px)`;
+  if (sceneZoom !== cam.zoom) { sceneZoom = cam.zoom; for (const g of [world, liveWorld]) g.setAttribute('transform', `scale(${cam.zoom})`); }
+  const key = [cam.x, cam.y, cam.zoom, w, hh, dpr, doc.settings.grid].join();
+  if (key !== gridKey) {
+    gridKey = key;
+    const W = Math.round(w * dpr), H = Math.round(hh * dpr);
+    if (grid.width !== W || grid.height !== H) { grid.width = W; grid.height = H; }
+    gctx.clearRect(0, 0, W, H);
+    if (doc.settings.grid) {
+      let step = 32; while (step * cam.zoom < 14) step *= 4;
+      const px = step * cam.zoom, lw = Math.max(1, Math.round(dpr));
+      for (const major of [false, true]) {
+        gctx.fillStyle = major ? 'rgba(133,156,235,.17)' : 'rgba(133,156,235,.07)';
+        for (let i = Math.ceil(-cam.x / px); i * px + cam.x < w; i++) if ((i % 4 === 0) === major) gctx.fillRect(Math.round((i * px + cam.x) * dpr), 0, lw, H);
+        for (let i = Math.ceil(-cam.y / px); i * px + cam.y < hh; i++) if ((i % 4 === 0) === major) gctx.fillRect(0, Math.round((i * px + cam.y) * dpr), W, lw);
+      }
+    }
+  }
+  placeEditor();
+  $('zoomPct').textContent = Math.round(tab().view.zoom * 100) + '%';
+}
+
+function stopCam() { cancelAnimationFrame(camAnim); camAnim = 0; cam = { ...tab().view }; }
+function setView(v, animate) {
+  const t = tab(), from = { ...cam };
+  t.view = { x: f1(v.x), y: f1(v.y), zoom: clamp(v.zoom, ZMIN, ZMAX) };
+  cancelAnimationFrame(camAnim); camAnim = 0; dirty();
+  if (!animate || matchMedia('(prefers-reduced-motion: reduce)').matches) { cam = { ...t.view }; drawCamera(); return; }
+  const start = performance.now(), to = t.view;
+  const step = now => {
+    const p = clamp((now - start) / 140, 0, 1), k = 1 - (1 - p) ** 3;
+    cam = { x: from.x + (to.x - from.x) * k, y: from.y + (to.y - from.y) * k, zoom: from.zoom + (to.zoom - from.zoom) * k };
+    drawCamera(); camAnim = p < 1 ? requestAnimationFrame(step) : 0;
+  };
+  camAnim = requestAnimationFrame(step);
+}
+function zoomAt(factor, sx, sy, absolute) {
+  stopCam();
+  const { w, h: hh } = stageSize(); if (sx == null) { sx = w / 2; sy = hh / 2; }
+  const z = clamp(absolute || cam.zoom * factor, ZMIN, ZMAX), k = z / cam.zoom;
+  setView({ x: sx - (sx - cam.x) * k, y: sy - (sy - cam.y) * k, zoom: z }); schedule();
+}
+function fitAll() {
+  const b = contentBounds(tab()), { w, h: hh } = stageSize();
+  if (!b) return setView({ x: 0, y: 0, zoom: 1 }, true);
+  const bottom = 72, z = clamp(Math.min((w - 96) / b.w, (hh - 48 - bottom) / b.h), ZMIN, 1);
+  setView({ zoom: z, x: (w - b.w * z) / 2 - b.x * z, y: 48 + (hh - 48 - bottom - b.h * z) / 2 - b.y * z }, true);
+}
+function reveal(r) {
+  const v = tab().view, { w, h: hh } = stageSize(), z = v.zoom, L = r.x * z + v.x, T = r.y * z + v.y, R = L + r.w * z, B = T + r.h * z;
+  const mx = Math.min(100, w / 6), mt = 48, mb = 96; let dx = 0, dy = 0;
+  if (R > w - mx) dx = w - mx - R; if (L + dx < mx) dx = mx - L;
+  if (B > hh - mb) dy = hh - mb - B; if (T + dy < mt) dy = mt - T;
+  if (dx || dy) setView({ x: v.x + dx, y: v.y + dy, zoom: z }, true);
+}
+
+// ---- 05-editor.js ----
+// Один постійно сфокусований <textarea>: у спокої приймає клавіатуру полотна,
+// а з першим символом стає редактором підпису (фокус не рухається, тож IME не рветься).
+const ed = $('ed');
+let editor = null; // { mode, id, isNew, anchor }
+
+const cleanLabel = v => v.replace(/\r\n?/g, '\n').replace(/^\s*\n/, '').trim();
+function focusCanvas() { if (document.activeElement !== ed) ed.focus({ preventScroll: true }); }
+
+function openEditor(mode, id, opt = {}) {
+  if (!txn) txnBegin();
+  editor = { mode, id, isNew: !!opt.isNew, anchor: opt.anchor };
+  hoverId = null; lastClick = { t: 0 }; // клік після введення тексту не продовжує подвійний клік
+  ed.className = '';
+  if (!opt.keepValue) {
+    const o = mode === 'node' ? nodeById(id) : mode === 'edge' ? edgeById(id) : groupById(id);
+    ed.value = o.label;
+  }
+  focusCanvas();
+  if (!opt.keepValue) ed.select();
+  flush();
+  if (mode === 'node') reveal(rectOf(nodeById(id)));
+}
+function onEditorInput() {
+  if (editor.mode === 'node') {
+    const n = nodeById(editor.id);
+    n.label = ed.value.replace(/\r\n?/g, '\n');
+    if (editor.anchor) editor.anchor(n);
+    flush(); reveal(rectOf(n));
+  } else if (editor.mode === 'edge') { edgeById(editor.id).label = ed.value; flush(); }
+  else { groupById(editor.id).label = ed.value; flush(); }
+  dirty();
+}
+// Повертає id об'єкта, якщо він лишився з непорожнім текстом
+function closeEditor(commit) {
+  if (!editor) return null;
+  const { mode, id, isNew, anchor } = editor, text = cleanLabel(ed.value);
+  editor = null; ed.value = ''; ed.className = 'idle'; ed.removeAttribute('style');
+  let ok = null;
+  if (commit && (text || mode === 'edge')) {
+    const o = mode === 'node' ? nodeById(id) : mode === 'edge' ? edgeById(id) : groupById(id);
+    o.label = text;
+    const dup = mode === 'edge' && findDuplicate(tab(), o);
+    if (dup) { txnCancel(); flashEdge(dup.id); }
+    else { if (isNew && anchor) anchor(o); txnCommit(); ok = id; }
+  } else txnCancel();
+  flush();
+  return ok;
+}
+function placeEditor() {
+  if (!editor) return;
+  const f = FONT[editor.mode], z = cam.zoom, k = Math.max(z, 0.8);
+  let cx, cy, w;
+  if (editor.mode === 'node') { const n = nodeById(editor.id), q = sizeOf(n); cx = n.x + q.w / 2; cy = n.y + q.cy; w = q.tw + 3; }
+  else if (editor.mode === 'edge') {
+    const r = routes.get(editor.id); if (!r) return;
+    const b = r.label || labelBox({ label: ' ' }, r.pts);
+    cx = b.x + b.w / 2; cy = b.y + b.h / 2; w = Math.max(b.w, 90);
+  } else { const r = groupRect(groupById(editor.id), new Map(tab().nodes.map(n => [n.id, n]))); w = Math.max(160, r.w - 22); cx = r.x + 11 + w / 2; cy = r.y + 10; }
+  const p = toScreen(cx, cy), st = ed.style;
+  ed.className = editor.mode !== 'node' || z < 0.8 ? 'solid' : '';
+  st.fontFamily = f.family; st.fontWeight = f.weight; st.fontSize = f.size + 'px'; st.lineHeight = f.lh + 'px'; st.textAlign = editor.mode === 'group' ? 'left' : 'center';
+  st.width = w + 'px'; st.height = '0px';
+  const hh = Math.max(f.lh, ed.scrollHeight); st.height = hh + 'px';
+  st.left = p.x - w * k / 2 + 'px'; st.top = p.y - hh * k / 2 + 'px'; st.transform = `scale(${k})`;
+}
+function editorKey(e) {
+  const node = editor.mode === 'node';
+  if (e.key === 'Escape') { e.preventDefault(); closeEditor(false); return; }
+  if (e.key === 'Tab') {
+    e.preventDefault(); if (e.ctrlKey || e.altKey) return;
+    const id = closeEditor(true); if (id && node) e.shiftKey ? addPrevious(id) : addNext(id);
+  } else if (e.key === 'Enter' && !e.shiftKey) {
+    e.preventDefault(); const quiet = e.ctrlKey || e.metaKey, id = closeEditor(true);
+    if (id && node && !quiet) addSibling(id);
+  }
+}
+// Завершує будь-який активний ввід або жест перед іншою дією
+function finishInput() {
+  if (gesture) cancelGesture();
+  if (linking) stopLinking();
+  if (editor) closeEditor(true);
+  const a = document.activeElement;
+  if (a && a.closest && a.closest('.tab') && a.tagName === 'INPUT') a.blur();
+}
+
+ed.addEventListener('compositionstart', () => { if (!editor && !tab().nodes.length) startFirstNode(); });
+ed.addEventListener('compositionend', () => { if (!editor) ed.value = ''; });
+ed.addEventListener('beforeinput', e => { if (!editor && tab().nodes.length && e.cancelable) e.preventDefault(); });
+ed.addEventListener('input', () => {
+  if (editor) return onEditorInput();
+  if (tab().nodes.length || !ed.value.trim()) { ed.value = ''; return; }
+  startFirstNode(); onEditorInput();
+});
+function startFirstNode() {
+  txnBegin();
+  const b = view.getBoundingClientRect(), c = toWorld(b.left + b.width / 2, b.top + b.height / 2);
+  newNodeAt(c, 'process', true);
+}
+
+// ---- 06-commands.js ----
+// Реєстр команд: єдина точка для клавіатури, панелі та меню
+let clip = null; // { parts, text, tabId, count }
+
+function select(nodes = [], edges = [], group = null) { rt().sel = { nodes: new Set(nodes), edges: new Set(edges), group }; }
+const selNodes = () => { const x = rt().sel; return x.group ? groupById(x.group).members.slice() : [...x.nodes]; };
+const oneNode = () => { const x = rt().sel; return x.nodes.size === 1 && !x.edges.size ? [...x.nodes][0] : null; };
+const selEdges = () => [...rt().sel.edges];
+
+function flashEdge(id) {
+  flashId = id; flush(); toast('These blocks are already connected this way');
+  setTimeout(() => { if (flashId === id) { flashId = null; flush(); } }, 900);
+}
+function newNodeAt(center, kind, keepValue) {
+  if (!txn) txnBegin();
+  const n = { id: uid('n'), kind, label: '', x: 0, y: 0, status: 0 };
+  tab().nodes.push(n); select([n.id]);
+  const anchor = m => { const z = sizeOf(m); m.x = snap8(center.x - z.w / 2); m.y = snap8(center.y - z.h / 2); };
+  anchor(n); openEditor('node', n.id, { isNew: true, anchor, keepValue });
+}
+function addBlock(kind = 'process') {
+  finishInput();
+  const b = view.getBoundingClientRect(), c = toWorld(b.left + b.width / 2, b.top + b.height / 2);
+  const r = freeSpot({ x: c.x - 80, y: c.y - 30, w: 160, h: 60 });
+  newNodeAt({ x: r.x + 80, y: r.y + 30 }, kind);
+}
+function addLinked(refId, dir, links, anchorPoint) {
+  finishInput(); txnBegin();
+  const t = tab(), n = { id: uid('n'), kind: 'process', label: '', x: 0, y: 0, status: 0 };
+  t.nodes.push(n);
+  for (const [from, to] of links(n.id)) t.edges.push({ id: uid('e'), from, to, kind: 'arrow', label: '' });
+  const anchor = anchorPoint || (m => placeBy(m, nodeById(refId), dir));
+  anchor(n); select([n.id]);
+  openEditor('node', n.id, { isNew: true, anchor });
+}
+const addNext = (id, dir = 'right') => addLinked(id, dir, n => [[id, n]]);
+const addPrevious = id => addLinked(id, 'left', n => [[n, id]]);
+function addSibling(id) {
+  const t = tab(), me = nodeById(id), inn = t.edges.filter(e => e.to === id), out = t.edges.filter(e => e.from === id);
+  const cx = n => { const r = rectOf(n); return r.x + r.w / 2; };
+  let links = () => [];
+  if (inn.length === 1 && cx(nodeById(inn[0].from)) < me.x) links = n => [[inn[0].from, n]];
+  else if (!inn.length && out.length === 1 && nodeById(out[0].to).x > cx(me)) links = n => [[n, out[0].to]];
+  addLinked(id, 'below', links);
+}
+function connect(from, to) {
+  if (from === to) { toast('A block cannot connect to itself'); return false; }
+  const e = { id: uid('e'), from, to, kind: 'arrow', label: '' }, dup = findDuplicate(tab(), e);
+  if (dup) { flashEdge(dup.id); return false; }
+  return mutate(t => { t.edges.push(e); });
+}
+function changeEdges(ids, fn) {
+  let dup = null;
+  mutate(t => { for (const id of ids) { const e = edgeById(id, t); fn(e); dup = dup || findDuplicate(t, e); } return !dup; });
+  if (dup) flashEdge(dup.id);
+}
+function insertParts(p, dx, dy) {
+  return mutate(t => {
+    for (const n of p.nodes) { n.x = f1(n.x + dx); n.y = f1(n.y + dy); }
+    t.nodes.push(...p.nodes); t.edges.push(...p.edges); t.groups.push(...p.groups);
+    select(p.nodes.map(n => n.id));
+  });
+}
+const clipText = p => p.nodes.map(n => n.label).join('\n');
+function takeClip() {
+  const ids = new Set(selNodes()); if (!ids.size) return null;
+  const parts = JSON.parse(JSON.stringify(cloneParts(tab(), ids)));
+  clip = { parts, text: clipText(parts), tabId: doc.activeTabId, count: 0 };
+  return clip.text;
+}
+// Копіювання через меню асинхронне: поки системний буфер не підтверджено, Ctrl+V бере внутрішній
+function shareClip(text) { const c = clip; c.unsynced = true; copyText(text).then(ok => { if (ok) c.unsynced = false; }); }
+function pasteClip(at) {
+  if (!clip) return;
+  const p = cloneParts(clip.parts), b = union(p.nodes.map(rectOf)); clip.count++;
+  let dx = 32 * clip.count, dy = 32 * clip.count;
+  if (!at && clip.tabId !== doc.activeTabId) {
+    const r = view.getBoundingClientRect(); at = toWorld(r.left + r.width / 2 + 24 * (clip.count - 1), r.top + r.height / 2 + 24 * (clip.count - 1));
+  }
+  if (at) { dx = snap8(at.x - b.w / 2) - b.x; dy = snap8(at.y - b.h / 2) - b.y; }
+  insertParts(p, dx, dy);
+}
+function deleteSelection() {
+  const x = copySel(rt().sel);
+  mutate(t => {
+    if (x.group) { t.groups = t.groups.filter(g => g.id !== x.group); return; }
+    t.nodes = t.nodes.filter(n => !x.nodes.has(n.id)); t.edges = t.edges.filter(e => !x.edges.has(e.id));
+  });
+}
+function groupSelection() {
+  const ids = selNodes();
+  if (ids.length < 2) return toast('Select at least 2 blocks to group');
+  if (tab().groups.some(g => g.members.length === ids.length && ids.every(i => g.members.includes(i)))) return toast('Already grouped. Nested groups are not supported');
+  mutate(t => {
+    for (const g of t.groups) g.members = g.members.filter(m => !ids.includes(m));
+    let n = 1; while (t.groups.some(g => g.label === 'Group ' + n)) n++;
+    const g = { id: uid('g'), label: 'Group ' + n, members: ids }; t.groups.push(g); select([], [], g.id);
+  });
+}
+function ungroupSelection() {
+  const x = rt().sel, ids = selNodes();
+  mutate(t => { t.groups = t.groups.filter(g => g.id !== x.group && !g.members.some(m => ids.includes(m))); select(ids); });
+}
+async function deleteGroupWithContents(id) {
+  const g = groupById(id);
+  if (!await confirmDialog(`Delete “${oneLine(g.label)}” with contents?`, `${g.members.length} blocks and their arrows will be removed. You can undo this.`, 'Delete')) return;
+  mutate(t => { const m = new Set(g.members); t.nodes = t.nodes.filter(n => !m.has(n.id)); });
+}
+function nudge(dx, dy, repeat) {
+  const ids = new Set(selNodes()); if (!ids.size) return;
+  mutate(t => { for (const n of t.nodes) if (ids.has(n.id)) { n.x += dx; n.y += dy; } }, repeat);
+}
+function neighbour(fromId, dx, dy) {
+  const t = tab(); if (!t.nodes.length) return null;
+  const mid = n => { const r = rectOf(n); return { x: r.x + r.w / 2, y: r.y + r.h / 2 }; };
+  const src = fromId && nodeById(fromId), { w, h: hh } = stageSize();
+  const c = src ? mid(src) : { x: (w / 2 - cam.x) / cam.zoom, y: (hh / 2 - cam.y) / cam.zoom };
+  let best = null, score = Infinity;
+  for (const n of t.nodes) {
+    if (n.id === fromId) continue;
+    const p = mid(n), ax = p.x - c.x, ay = p.y - c.y, along = ax * dx + ay * dy, side = Math.abs(ax * dy) + Math.abs(ay * dx);
+    if (src && along < 8) continue;
+    const v = src ? along + 2 * side : Math.hypot(ax, ay); if (v < score) { score = v; best = n.id; }
+  }
+  return best;
+}
+function navigate(dx, dy) {
+  const id = neighbour(selNodes().pop(), dx, dy);
+  if (id) { select([id]); flush(); reveal(rectOf(nodeById(id))); }
+}
+function setKind(kind) { const ids = new Set(selNodes()); mutate(t => { for (const n of t.nodes) if (ids.has(n.id) && n.kind !== kind) { const a = rectOf(n); n.kind = kind; const b = sizeOf(n); n.x = f1(n.x + (a.w - b.w) / 2); n.y = f1(n.y + (a.h - b.h) / 2); } }); }
+function setStatus(v) { const ids = new Set(selNodes()); mutate(t => { for (const n of t.nodes) if (ids.has(n.id)) n.status = v; }); }
+
+let statusPending = false;
+function askStatus(on) {
+  statusPending = on; const hud = $('hud');
+  hud.hidden = !on; if (on) hud.textContent = 'STATUS  ' + STATUS.map((q, i) => `${i} ${q.mark} ${q.name}`).join('  ·  ') + '  ·  Esc';
+}
+
+// З'єднання через C або кнопку: { from, aim }
+let linking = null;
+function startLinking() { const from = oneNode(); finishInput(); linking = { from }; flush(); linkHud(); }
+function linkHud() { const hud = $('hud'); hud.hidden = !linking; if (linking) hud.textContent = linking.from ? 'CONNECT  Click a target, or arrows + Enter  ·  Esc' : 'CONNECT  Click the source block  ·  Esc'; }
+function stopLinking() { linking = null; aimId = null; tempPath = ''; linkHud(); flush(); }
+function pickLink(id) {
+  if (!linking.from) { linking.from = id; select([id]); linkHud(); flush(); return; }
+  const from = linking.from; stopLinking(); select([from]); connect(from, id); flush();
+}
+function aimLink(dx, dy) {
+  if (!linking.from) return;
+  const id = neighbour(aimId || linking.from, dx, dy); if (!id || id === linking.from) return;
+  aimId = id; tempPath = previewPath(linking.from, rectOf(nodeById(id))); flush(); reveal(rectOf(nodeById(id)));
+}
+function previewPath(fromId, target) { return roundedPath(bestRoute(rectOf(nodeById(fromId)), target, 0, 0, [])); }
+
+const hasNodes = () => selNodes().length > 0;
+const CMD = {
+  add: { name: 'Add block', key: 'Insert', run: () => addBlock() },
+  next: { name: 'Add next', key: 'Tab', on: oneNode, run: () => addNext(oneNode()) },
+  prev: { name: 'Add previous', key: 'Shift+Tab', on: oneNode, run: () => addPrevious(oneNode()) },
+  sibling: { name: 'Add sibling', key: 'Enter', on: oneNode, run: () => addSibling(oneNode()) },
+  edit: { name: 'Edit label', key: 'F2', on: () => oneNode() || rt().sel.group || (selEdges().length === 1 && !rt().sel.nodes.size), run: () => {
+    const x = rt().sel; if (x.group) openEditor('group', x.group); else if (oneNode()) openEditor('node', oneNode()); else openEditor('edge', selEdges()[0]); } },
+  connect: { name: 'Connect', key: 'C', run: startLinking },
+  status: { name: 'Status', key: 'S', on: hasNodes, run: () => askStatus(true) },
+  reverse: { name: 'Reverse', key: 'R', on: () => selEdges().length, run: () => changeEdges(selEdges(), e => { [e.from, e.to] = [e.to, e.from]; }) },
+  line: { name: 'Line type', key: 'L', on: () => selEdges().length, run: () => changeEdges(selEdges(), e => { e.kind = EDGE_KINDS[(EDGE_KINDS.indexOf(e.kind) + 1) % 3]; }) },
+  all: { name: 'Select all', key: 'Ctrl+A', on: () => tab().nodes.length, run: () => { select(tab().nodes.map(n => n.id)); flush(); } },
+  duplicate: { name: 'Duplicate', key: 'D', on: hasNodes, run: () => insertParts(cloneParts(tab(), new Set(selNodes())), 32, 32) },
+  del: { name: 'Delete', key: 'Del', on: () => rt().sel.group || hasNodes() || selEdges().length, run: deleteSelection },
+  group: { name: 'Group', key: 'G', on: () => selNodes().length > 1, run: groupSelection },
+  ungroup: { name: 'Ungroup', key: 'Shift+G', on: () => rt().sel.group || selNodes().some(i => groupOf(i)), run: ungroupSelection },
+  copy: { name: 'Copy', key: 'Ctrl+C', on: hasNodes, run: () => { const v = takeClip(); if (v != null) shareClip(v); } },
+  cut: { name: 'Cut', key: 'Ctrl+X', on: hasNodes, run: () => { const v = takeClip(); if (v != null) { shareClip(v); cutNodes(); } } },
+  paste: { name: 'Paste', key: 'Ctrl+V', on: () => clip, run: at => pasteClip(at) },
+  undo: { name: 'Undo', key: 'Ctrl+Z', on: () => rt().undo.length || editor, run: () => timeTravel('undo', 'redo') },
+  redo: { name: 'Redo', key: 'Ctrl+Y', on: () => rt().redo.length, run: () => timeTravel('redo', 'undo') },
+  zoomIn: { name: 'Zoom in', key: '+', run: () => zoomAt(1.25) },
+  zoomOut: { name: 'Zoom out', key: '-', run: () => zoomAt(0.8) },
+  zoom100: { name: 'Zoom 100%', key: '0', run: () => zoomAt(0, null, null, 1) },
+  fit: { name: 'Fit all', key: 'F', run: fitAll },
+  tabNew: { name: 'New tab', key: 'Alt+N', run: () => createTab() },
+  tabPrev: { name: 'Previous tab', key: 'Alt+[', run: () => stepTab(-1) },
+  tabNext: { name: 'Next tab', key: 'Alt+]', run: () => stepTab(1) },
+  export: { name: 'Export menu', key: 'E', run: () => openExportMenu() },
+  help: { name: 'Keyboard shortcuts', key: '?', run: () => helpDialog() }
+};
+function cutNodes() { const ids = new Set(selNodes()); mutate(t => { t.nodes = t.nodes.filter(n => !ids.has(n.id)); }); }
+function run(id, arg) { const c = CMD[id]; if (c.on && !c.on()) return false; c.run(arg); return true; }
+
+const PLAIN = { KeyC: 'connect', KeyS: 'status', KeyR: 'reverse', KeyL: 'line', KeyD: 'duplicate', KeyG: 'group', KeyF: 'fit', KeyE: 'export', Digit0: 'zoom100', Numpad0: 'zoom100', Equal: 'zoomIn', NumpadAdd: 'zoomIn', Minus: 'zoomOut', NumpadSubtract: 'zoomOut' };
+const CTRL = { KeyA: 'all', KeyZ: 'undo', KeyY: 'redo' }, ALT = { KeyN: 'tabNew', BracketLeft: 'tabPrev', BracketRight: 'tabNext' };
+function commandFor(e) {
+  const altGr = e.getModifierState('AltGraph') || (e.ctrlKey && e.altKey);
+  if (altGr || e.metaKey) return null;
+  if (e.altKey) return e.shiftKey ? null : ALT[e.code];
+  if (e.ctrlKey) return e.shiftKey ? (e.code === 'KeyZ' ? 'redo' : null) : CTRL[e.code];
+  if (e.key === '?') return 'help';
+  if (e.key === 'Insert' && !e.shiftKey) return 'add';
+  if (e.key === 'F2') return 'edit';
+  if (e.key === 'Delete' || e.key === 'Backspace') return 'del';
+  if (e.key === 'Enter' && !e.shiftKey) return 'sibling';
+  if (e.key === 'Tab') return e.shiftKey ? 'prev' : 'next';
+  if (e.shiftKey) return e.code === 'KeyG' ? 'ungroup' : e.code === 'Equal' ? 'zoomIn' : null;
+  return PLAIN[e.code] || null;
+}
+
+// ---- 07-ui.js ----
+// Меню, діалоги, панелі, вкладки
+let menuEl = null;
+function closeMenu(refocus = true) { if (menuEl) { menuEl.remove(); menuEl = null; if (refocus) focusCanvas(); } }
+// items: null (роздільник) | { name, key, code, run, off, danger, check }, де code: клавіша всередині меню | { title, row: [{ icon|text, tip, on, run }] }
+function openMenu(items, x, y, alignRight) {
+  finishInput(); closeMenu(false); askStatus(false);
+  const act = f => () => { closeMenu(); f(); };
+  const m = h('div', { class: 'menu', role: 'menu', tabindex: -1 });
+  for (const it of items) {
+    if (!it) m.append(h('hr'));
+    else if (it.row) m.append(h('div', { class: 'rt', text: it.title }), h('div', { class: 'row' }, ...it.row.map(b => {
+      const e = h('button', { class: b.on ? 'on' : '', role: 'menuitem', title: b.tip, 'aria-label': b.tip, onclick: act(b.run) }, b.icon && icon(b.icon));
+      if (b.text) { e.textContent = b.text; if (b.color) e.style.color = b.color; } return e;
+    })));
+    else m.append(h('button', { class: 'mi' + (it.danger ? ' danger' : ''), role: 'menuitem', disabled: !!it.off, 'data-code': it.code, onclick: act(it.run) }, h('span', { text: (it.check ? '✓ ' : '') + it.name }), it.key && h('kbd', { text: it.key })));
+  }
+  m.addEventListener('contextmenu', e => e.preventDefault());
+  document.body.append(m); menuEl = m;
+  const r = m.getBoundingClientRect(); if (alignRight) x -= r.width;
+  m.style.left = clamp(x, 6, Math.max(6, innerWidth - r.width - 6)) + 'px'; m.style.top = clamp(y, 6, Math.max(6, innerHeight - r.height - 6)) + 'px';
+  m.focus();
+}
+function menuKey(e) {
+  if (e.key === 'Escape' || e.key === 'Tab') { e.preventDefault(); return closeMenu(); }
+  const step = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key];
+  if (step) {
+    e.preventDefault(); const b = [...menuEl.querySelectorAll('button:not(:disabled)')], i = b.indexOf(document.activeElement);
+    if (b.length) b[i < 0 ? (step > 0 ? 0 : b.length - 1) : (i + step + b.length) % b.length].focus();
+  } else if (e.key !== 'Enter' && e.key !== ' ') {
+    e.preventDefault(); if (e.ctrlKey || e.altKey || e.metaKey || e.shiftKey || e.repeat) return;
+    const b = [...menuEl.querySelectorAll('[data-code]:not(:disabled)')].find(q => q.dataset.code === e.code); if (b) b.click();
+  }
+}
+document.addEventListener('pointerdown', e => { if (menuEl && !menuEl.contains(e.target)) closeMenu(); }, true);
+
+const item = (id, extra) => ({ name: CMD[id].name, key: CMD[id].key, off: CMD[id].on && !CMD[id].on(), run: () => run(id), ...extra });
+const shapeRow = (title, fn, cur) => ({ title, row: KINDS.map((k, i) => ({ icon: k, tip: `${KIND_NAME[k]}${cur !== undefined ? ' · ' + (i + 1) : ''}`, on: cur === k, run: () => fn(k) })) });
+function nodeMenu(x, y) {
+  const ns = selNodes().map(i => nodeById(i)), same = f => ns.every(n => n[f] === ns[0][f]) ? ns[0][f] : null;
+  openMenu([item('edit'), item('next'), item('prev'), item('sibling'), item('connect', { off: !oneNode() }), null,
+    shapeRow('Shape · 1–5', setKind, same('kind')),
+    { title: 'Status · S, 0–5', row: STATUS.map((q, i) => ({ text: q.mark || '○', color: q.color, tip: q.name, on: same('status') === i, run: () => setStatus(i) })) }, null,
+    item('copy'), item('cut'), item('duplicate'), null, item('group'), item('ungroup'), item('del', { danger: true })], x, y);
+}
+function edgeMenu(id, x, y) {
+  const e = edgeById(id), names = { arrow: 'Arrow', both: 'Both ways', dashed: 'Dashed' };
+  openMenu([item('edit'), { title: 'Line type · L', row: EDGE_KINDS.map(k => ({ icon: k, tip: names[k], on: e.kind === k, run: () => changeEdges([id], q => { q.kind = k; }) })) }, item('reverse'), null, item('del', { danger: true })], x, y);
+}
+function groupMenu(id, x, y) {
+  openMenu([item('edit', { name: 'Rename' }), { name: 'Select members', run: () => { select(groupById(id).members); flush(); } }, item('duplicate'), item('ungroup'), null,
+    { name: 'Delete with contents…', danger: true, run: () => deleteGroupWithContents(id) }], x, y);
+}
+const exportRow = () => ({ title: 'Export', row: [['SVG', exportSvg], ['PNG', exportPng], ['Mermaid', exportMermaid]].map(([text, f]) => ({ text, tip: 'Export ' + text, run: f })) });
+const toggle = (key, name) => ({ name, check: doc.settings[key], run: () => { doc.settings[key] = !doc.settings[key]; dirty(); flush(); } });
+function canvasMenu(x, y) {
+  const at = toWorld(x, y);
+  openMenu([shapeRow('Add block', k => newNodeAt(at, k)), null, item('paste', { run: () => run('paste', at) }), item('all'), item('fit'), null, toggle('grid', 'Show grid'), toggle('snap', 'Snap'), null, exportRow()], x, y);
+}
+
+const dlg = $('dlg');
+function showDialog(build) {
+  finishInput(); closeMenu(false);
+  if (dlg.open) dlg.close();
+  return new Promise(res => {
+    let result = false;
+    const close = v => { result = v; dlg.close(); };
+    dlg.replaceChildren(...build(close));
+    dlg.onclose = () => { dlg.replaceChildren();
+      // Браузер повертає фокус, поки сторінка ще inert: без blur курсор уведення не з'являється й перша літера губиться
+      ed.blur(); focusCanvas(); res(result); };
+    dlg.showModal(); const f = dlg.querySelector('[data-focus]'); if (f) f.focus();
+  });
+}
+const confirmDialog = (title, text, ok) => showDialog(close => [h('h2', { text: title }), h('p', { text }), h('div', { class: 'acts' },
+  h('button', { text: 'Cancel', 'data-focus': true, onclick: () => close(false) }), h('button', { class: 'danger', text: ok, onclick: () => close(true) }))]);
+function helpDialog() {
+  const extra = [['Type', 'First block on an empty canvas'], ['Shift+Enter', 'New line in a label'], ['Ctrl+Enter', 'Finish label'], ['1–5', 'Process, Terminal, Decision, Database, Note'], ['S then 0–5', 'Set status'],
+    ['Arrows', 'Move between blocks'], ['Shift+Arrows', 'Move selection 8 px'], ['Space+drag', 'Pan (or middle button)'], ['Wheel', 'Zoom; two fingers pan, pinch zooms'], ['Alt+drag', 'Move without snap'], ['Esc', 'Cancel or clear selection'],
+    ['E then C', 'Copy Mermaid for Obsidian, GitHub, Linear'], ['Export menu', 'Copy raw Mermaid for mermaid.live, Notion'], ['File menu', 'Save diagram or all tabs, import project']];
+  const list = Object.values(CMD).filter(c => c !== CMD.status).map(c => [c.key, c.name]).concat(extra);
+  showDialog(close => [h('h2', { text: 'Keyboard shortcuts' }), h('div', { class: 'keys' }, ...list.map(([k, v]) => h('div', {}, h('span', { text: v }), h('kbd', { text: k })))),
+    h('div', { class: 'acts' }, h('a', { class: 'credit', href: $('credit').href, target: '_blank', rel: 'noopener noreferrer', text: 'Made by Pashlikson' }), h('button', { class: 'go', text: 'Close', 'data-focus': true, onclick: () => close(true) }))]);
+}
+
+// Панель інструментів
+let tool = 'select';
+const btns = {};
+function setTool(v) { if (linking) stopLinking(); tool = v; flush(); }
+function buildToolbar() {
+  const b = (id, ic, tip, fn, cls = '') => btns[id] = h('button', { class: cls, 'data-tip': tip, 'aria-label': tip, onclick: fn }, icon(ic));
+  $('tools').append(b('select', 'select', 'Select · Esc', () => { finishInput(); setTool('select'); }), b('hand', 'hand', 'Pan · Space+drag', () => { finishInput(); setTool('hand'); }), h('i'),
+    b('add', 'process', 'Add block · Insert', () => run('add')),
+    b('shape', 'caret', 'Choose shape', () => { const r = btns.shape.getBoundingClientRect(); openMenu([shapeRow('Add block', addBlock)], r.left - 90, r.top - 84); }, 'caret'),
+    b('connect', 'connect', 'Connect · C', () => { if (linking) stopLinking(); else { tool = 'select'; startLinking(); } }), b('group', 'group', 'Group · G', () => { finishInput(); groupSelection(); }), h('i'),
+    b('undo', 'undo', 'Undo · Ctrl+Z', () => run('undo')), b('redo', 'redo', 'Redo · Ctrl+Y', () => run('redo')));
+  const z = (text, tip, id) => h('button', { text, 'data-tip': tip, 'data-tip-r': true, 'aria-label': tip, onclick: () => run(id) });
+  const pct = z('100%', 'Zoom to 100% · 0', 'zoom100'); pct.id = 'zoomPct';
+  $('zoom').append(z('-', 'Zoom out · -', 'zoomOut'), pct, z('+', 'Zoom in · +', 'zoomIn'), z('Fit', 'Fit all · F', 'fit'));
+  $('credit').addEventListener('mousedown', e => e.preventDefault()); // клік відкриває посилання, але фокус лишається на полотні
+  $('newTab').onclick = () => createTab();
+  $('helpBtn').onclick = helpDialog;
+  $('backupBtn').onclick = backup;
+  $('fileBtn').onclick = () => {
+    const r = $('fileBtn').getBoundingClientRect();
+    openMenu([item('tabNew'), null, { name: 'Save diagram', key: tab().nodes.length ? '.napkin.json' : 'canvas is empty', off: !tab().nodes.length, run: saveDiagram },
+      { name: 'Save all tabs', key: 'workspace backup', run: backup }, { name: 'Import project…', key: '.napkin.json', run: () => $('file').click() }, null, toggle('grid', 'Show grid'), toggle('snap', 'Snap'), null, { name: 'Clear local data…', danger: true, run: clearLocal }], r.right, r.bottom + 6, true);
+  };
+  $('exportBtn').onclick = openExportMenu;
+  // Кліки мишею по панелях не забирають фокус у полотна
+  for (const id of ['tools', 'zoom', 'bar']) $(id).addEventListener('mousedown', e => { if (e.target.tagName !== 'INPUT') e.preventDefault(); });
+}
+function openExportMenu() {
+  const r = $('exportBtn').getBoundingClientRect(), off = !tab().nodes.length;
+  openMenu([{ name: 'SVG', key: '.svg', off, run: exportSvg }, { name: 'PNG', key: '.png 2×', off, run: exportPng }, { name: 'Mermaid', key: '.mmd', off, run: exportMermaid }, null, { name: 'Copy Mermaid (Markdown)', key: 'C', code: 'KeyC', off, run: () => copyMermaid(true) }, { name: 'Copy raw Mermaid', key: 'no backticks', off, run: () => copyMermaid(false) }], r.right, r.bottom + 6, true);
+}
+function updateChrome() {
+  $('empty').hidden = tab().nodes.length > 0;
+  btns.undo.disabled = !CMD.undo.on(); btns.redo.disabled = !CMD.redo.on(); btns.group.disabled = !CMD.group.on();
+  btns.select.classList.toggle('on', tool === 'select' && !linking); btns.hand.classList.toggle('on', tool === 'hand'); btns.connect.classList.toggle('on', !!linking);
+  view.setAttribute('class', gesture && gesture.type === 'pan' ? 'panning' : spaceDown || tool === 'hand' ? 'pan' : linking ? 'link' : '');
+}
+
+// Вкладки
+const tabEls = new Map();
+function renderTabs() {
+  const box = $('tabs');
+  for (const [id, e] of tabEls) if (!doc.tabs.some(t => t.id === id)) { e.remove(); tabEls.delete(id); }
+  doc.tabs.forEach((t, i) => {
+    let e = tabEls.get(t.id);
+    if (!e) {
+      e = h('div', { class: 'tab', role: 'tab', tabindex: 0 }, h('span'), h('button', { class: 'x', text: '×', tabindex: -1, 'aria-label': 'Close tab', onclick: ev => { ev.stopPropagation(); closeTab(t.id); } }));
+      e.addEventListener('click', ev => { if (ev.target.tagName !== 'INPUT') switchTab(t.id); });
+      e.addEventListener('keydown', ev => { if (ev.target === e && (ev.key === 'Enter' || ev.key === ' ')) { ev.preventDefault(); ev.stopPropagation(); switchTab(t.id); } });
+      e.addEventListener('dblclick', ev => { if (!ev.target.closest('input,button')) renameTab(t.id); });
+      e.addEventListener('mousedown', ev => { if (ev.button === 1) ev.preventDefault(); });
+      e.addEventListener('auxclick', ev => { if (ev.button === 1) { ev.preventDefault(); closeTab(t.id); } });
+      e.addEventListener('contextmenu', ev => {
+        if (ev.target.tagName === 'INPUT') return;
+        ev.preventDefault();
+        openMenu([{ name: 'Rename', run: () => renameTab(t.id) }, { name: 'Duplicate', run: () => duplicateTab(t.id) }, null, { name: 'Close', danger: true, run: () => closeTab(t.id) }], ev.clientX, ev.clientY);
+      });
+      tabEls.set(t.id, e);
+    }
+    const on = t.id === doc.activeTabId;
+    e.classList.toggle('on', on); e.setAttribute('aria-selected', on); e.title = t.title;
+    e.firstChild.textContent = t.title;
+    if (box.children[i] !== e) box.insertBefore(e, box.children[i] || null);
+    if (on) e.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  });
+}
+function activate(id) { doc.activeTabId = id; hoverId = null; stopCam(); dirty(); renderTabs(); flush(); focusCanvas(); }
+function switchTab(id) { finishInput(); askStatus(false); if (id !== doc.activeTabId) activate(id); else focusCanvas(); }
+function stepTab(d) { const i = doc.tabs.findIndex(t => t.id === doc.activeTabId), n = doc.tabs.length; switchTab(doc.tabs[(i + d + n) % n].id); }
+function insertTab(t) { doc.tabs.splice(doc.tabs.findIndex(q => q.id === doc.activeTabId) + 1, 0, t); activate(t.id); }
+function createTab() { finishInput(); askStatus(false); insertTab(newTab()); }
+function duplicateTab(id) {
+  finishInput(); const t = doc.tabs.find(q => q.id === id), c = cloneParts(t);
+  doc.activeTabId = id; insertTab({ ...newTab(t.title.slice(0, 75) + ' copy'), view: { ...t.view }, ...c });
+}
+async function closeTab(id) {
+  finishInput(); const t = doc.tabs.find(q => q.id === id);
+  if (t.nodes.length && !await confirmDialog(`Close “${t.title}”?`, 'This sketch will be deleted. Export or back it up first if you need it.', 'Close tab')) return;
+  const i = doc.tabs.indexOf(t); if (i < 0) return;
+  doc.tabs.splice(i, 1); runtime.delete(id);
+  if (!doc.tabs.length) doc.tabs.push(newTab());
+  activate(doc.activeTabId === id ? doc.tabs[Math.min(i, doc.tabs.length - 1)].id : doc.activeTabId);
+}
+function renameTab(id) {
+  finishInput(); const t = doc.tabs.find(q => q.id === id), e = tabEls.get(id), span = e.firstChild;
+  const inp = h('input', { maxlength: 80, 'aria-label': 'Tab name' }); inp.value = t.title;
+  let done = false;
+  const end = ok => {
+    if (done) return; done = true;
+    const v = inp.value.trim().slice(0, 80); if (ok && v) { t.title = v; dirty(); }
+    inp.remove(); span.hidden = false; renderTabs(); if (ok !== 'blur') focusCanvas();
+  };
+  inp.addEventListener('keydown', ev => { ev.stopPropagation(); if (ev.isComposing) return; if (ev.key === 'Enter') end(true); else if (ev.key === 'Escape') { ev.preventDefault(); end(false); } });
+  inp.addEventListener('blur', () => end('blur'));
+  span.hidden = true; span.after(inp); inp.focus(); inp.select();
+}
+$('tabs').addEventListener('wheel', e => { $('tabs').scrollLeft += e.deltaY || e.deltaX; e.preventDefault(); }, { passive: false });
+
+// ---- 08-input.js ----
+// Клавіатура, вказівник, жести
+let gesture = null; // { type, id, sx, sy, moved, ... }
+let lastMove = null, spaceDown = false, lastClick = { t: 0 }, portClick = null; // другий клік подвійного кліку по порту не має закрити щойно відкритий редактор
+
+document.addEventListener('keydown', e => {
+  if (e.isComposing || e.keyCode === 229 || dlg.open) return;
+  if (menuEl) return menuKey(e);
+  const el = e.target;
+  if (el !== ed && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA')) return;
+  if (editor) { document.body.classList.add('kbd'); return editorKey(e); }
+  if (gesture) { if (e.key === 'Escape') { e.preventDefault(); cancelGesture(); } else if (!e.ctrlKey && e.key !== 'Alt') e.preventDefault(); return; }
+  if (el !== ed && el !== document.body) { // фокус на кнопці
+    if (['Tab', 'Enter', ' ', 'Shift', 'Control', 'Alt'].includes(e.key)) return;
+    focusCanvas(); if (e.key === 'Escape') { e.preventDefault(); return; }
+  } else focusCanvas();
+  canvasKey(e);
+});
+function canvasKey(e) {
+  lastClick = { t: 0 };
+  if (!['Shift', 'Control', 'Alt', 'Meta', ' '].includes(e.key)) document.body.classList.add('kbd');
+  const digit = /^(?:Digit|Numpad)(\d)$/.exec(e.code), plain = !e.ctrlKey && !e.altKey && !e.metaKey && !e.shiftKey, x = rt().sel;
+  if (statusPending) {
+    if (['Shift', 'Control', 'Alt', 'Meta'].includes(e.key)) return;
+    askStatus(false); e.preventDefault();
+    if (digit && plain && +digit[1] <= 5) setStatus(+digit[1]);
+    return;
+  }
+  const arrow = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+  if (linking && (arrow || e.key === 'Enter' || e.key === 'Escape')) {
+    e.preventDefault();
+    if (e.key === 'Escape') stopLinking(); else if (arrow) aimLink(...arrow); else if (aimId) pickLink(aimId);
+    return;
+  }
+  if (e.key === ' ' && !e.ctrlKey && !e.altKey) { e.preventDefault(); if (!spaceDown) { spaceDown = true; updateChrome(); } return; }
+  const altGr = e.getModifierState('AltGraph') || (e.ctrlKey && e.altKey), printable = e.key.length === 1 && ((!e.ctrlKey && !e.altKey && !e.metaKey) || altGr);
+  // На порожньому полотні символ іде прямо в textarea і створює перший вузол
+  if (!tab().nodes.length && (printable || e.key === 'Dead') && e.key !== '?') { if (linking) stopLinking(); return; }
+  if (e.key === 'Escape') { e.preventDefault(); select(); if (tool === 'hand') tool = 'select'; flush(); return; }
+  if (arrow && !e.ctrlKey && !e.altKey && !e.metaKey) { e.preventDefault(); e.shiftKey ? nudge(arrow[0] * SNAP, arrow[1] * SNAP, e.repeat) : navigate(...arrow); return; }
+  if (digit && plain && digit[1] >= 1 && digit[1] <= 5 && selNodes().length) { e.preventDefault(); setKind(KINDS[digit[1] - 1]); return; }
+  if (e.key === 'ContextMenu' || (e.key === 'F10' && e.shiftKey)) { e.preventDefault(); menuAtSelection(); return; }
+  const id = commandFor(e);
+  if (id === 'next' || id === 'prev') { if (!CMD[id].on()) return; } // без вузла Tab іде по кнопках
+  if (id) { e.preventDefault(); if (e.repeat && !['undo', 'redo', 'zoomIn', 'zoomOut', 'tabPrev', 'tabNext'].includes(id)) return; run(id); return; }
+  if (printable || e.key === 'Enter') e.preventDefault();
+}
+document.addEventListener('keyup', e => { if (e.key === ' ' && spaceDown) { spaceDown = false; updateChrome(); } });
+window.addEventListener('blur', () => { spaceDown = false; if (clip) clip.unsynced = false; // в іншому вікні могли скопіювати нове
+  if (gesture) cancelGesture(); updateChrome(); });
+
+for (const type of ['copy', 'cut']) ed.addEventListener(type, e => {
+  if (editor) return;
+  e.preventDefault(); const v = takeClip(); if (v == null) return;
+  e.clipboardData.setData('text/plain', v); if (type === 'cut') cutNodes();
+});
+ed.addEventListener('paste', e => {
+  if (editor) return;
+  e.preventDefault(); const text = e.clipboardData.getData('text/plain').replace(/\r\n?/g, '\n');
+  if (clip && (clip.unsynced || !text || text === clip.text)) return pasteClip();
+  const label = cleanLabel(text).slice(0, 5000); if (!label) return;
+  addBlock(); ed.value = label; onEditorInput(); closeEditor(true);
+});
+
+const hitNode = (p, skip) => { const ns = tab().nodes; for (let i = ns.length - 1; i >= 0; i--) if (ns[i].id !== skip && inside(rectOf(ns[i]), p.x, p.y)) return ns[i].id; return null; };
+function targetOf(el) {
+  const f = a => { const q = el.closest(`[data-${a}]`); return q && q.getAttribute('data-' + a); };
+  return { port: f('port'), end: f('end'), of: f('of'), node: f('n'), edge: f('e'), group: f('g') };
+}
+view.addEventListener('mousedown', e => e.preventDefault());
+view.addEventListener('pointerdown', e => {
+  document.body.classList.remove('kbd'); focusCanvas();
+  if (gesture) return;
+  if (portClick && performance.now() - portClick.t < 350 && Math.hypot(e.clientX - portClick.x, e.clientY - portClick.y) < 6) return;
+  const T = targetOf(e.target); stopCam();
+  if (editor) closeEditor(true);
+  askStatus(false);
+  if (e.button === 2) return;
+  const p = toWorld(e.clientX, e.clientY), g = { pid: e.pointerId, sx: e.clientX, sy: e.clientY, start: p, moved: false, T, add: e.shiftKey || e.ctrlKey };
+  if (e.button === 1 || spaceDown || tool === 'hand') { e.preventDefault(); g.type = 'pan'; g.cam = { ...cam }; }
+  else if (linking) { const id = hitNode(p); if (id) pickLink(id); else stopLinking(); return; }
+  else if (T.port && nodeById(T.of)) { g.type = 'link'; g.from = T.of; }
+  else if (T.end && edgeById(T.of)) { g.type = 'end'; g.edge = T.of; g.end = T.end; }
+  else if (T.node && nodeById(T.node)) {
+    g.type = 'move'; const x = rt().sel; g.was = x.nodes.has(T.node);
+    if (g.add) { if (!g.was) { x.nodes.add(T.node); x.group = null; } } else if (!g.was) select([T.node]);
+  } else if (T.edge && edgeById(T.edge)) { g.type = 'click'; const x = rt().sel; if (g.add) { x.edges.has(T.edge) ? x.edges.delete(T.edge) : x.edges.add(T.edge); x.group = null; } else select([], [T.edge]); }
+  else if (T.group && groupById(T.group)) { g.type = 'move'; select([], [], T.group); }
+  else { g.type = 'marquee'; g.base = g.add ? copySel(rt().sel) : emptySel(); }
+  gesture = g; view.setPointerCapture(e.pointerId); flush();
+});
+view.addEventListener('pointermove', e => {
+  lastMove = { x: e.clientX, y: e.clientY, alt: e.altKey };
+  if (gesture) { schedule(); return; }
+  if (linking) { schedule(); return; }
+  const T = targetOf(e.target), id = T.port ? T.of : T.node;
+  if (id !== hoverId && !editor) { hoverId = id; schedule(); }
+});
+view.addEventListener('pointerleave', () => { if (hoverId && !gesture) { hoverId = null; schedule(); } });
+
+function gestureFrame() { // викликається раз на кадр перед flush
+  const m = lastMove; if (!m) return;
+  if (linking && !gesture) {
+    if (!linking.from) { aimId = hitNode(toWorld(m.x, m.y)); return; }
+    const p = toWorld(m.x, m.y); aimId = hitNode(p, linking.from);
+    tempPath = previewPath(linking.from, aimId ? rectOf(nodeById(aimId)) : { x: p.x, y: p.y, w: 0, h: 0 }); lastMove = null; return;
+  }
+  const g = gesture; if (!g) return;
+  if (!g.moved) {
+    if (Math.hypot(m.x - g.sx, m.y - g.sy) < 4) return;
+    g.moved = true;
+    if (g.type === 'move') { txnBegin(); const ids = new Set(selNodes()); g.items = tab().nodes.filter(n => ids.has(n.id)).map(n => ({ id: n.id, x: n.x, y: n.y })); prepareSnap(g, ids); liftMoving(ids); }
+  }
+  const p = toWorld(m.x, m.y);
+  if (g.type === 'pan') setView({ x: g.cam.x + m.x - g.sx, y: g.cam.y + m.y - g.sy, zoom: g.cam.zoom });
+  else if (g.type === 'move') {
+    let dx = p.x - g.start.x, dy = p.y - g.start.y; guides = [];
+    if (doc.settings.snap && !m.alt) [dx, dy] = snapDelta(g, dx, dy);
+    const at = new Map(g.items.map(i => [i.id, i]));
+    for (const n of tab().nodes) { const i = at.get(n.id); if (i) { n.x = f1(i.x + dx); n.y = f1(i.y + dy); } }
+  } else if (g.type === 'marquee') {
+    marquee = { x: Math.min(p.x, g.start.x), y: Math.min(p.y, g.start.y), w: Math.abs(p.x - g.start.x), h: Math.abs(p.y - g.start.y) };
+    const x = copySel(g.base); x.group = null;
+    for (const n of tab().nodes) { const r = rectOf(n); if (r.x >= marquee.x && r.y >= marquee.y && r.x + r.w <= marquee.x + marquee.w && r.y + r.h <= marquee.y + marquee.h) x.nodes.add(n.id); }
+    rt().sel = x;
+  } else if (g.type === 'link' || g.type === 'end') {
+    const e = g.type === 'end' && edgeById(g.edge), fixed = e ? (g.end === 'to' ? e.from : e.to) : g.from;
+    aimId = hitNode(p, fixed); const to = aimId ? rectOf(nodeById(aimId)) : { x: p.x, y: p.y, w: 0, h: 0 };
+    tempPath = previewPath(fixed, to);
+  }
+}
+function prepareSnap(g, ids) {
+  g.box = union(g.items.map(i => rectOf(nodeById(i.id))));
+  const a = toWorld(0, 0), b = toWorld(innerWidth, innerHeight), view = { x: a.x, y: a.y, w: b.x - a.x, h: b.y - a.y };
+  g.others = tab().nodes.filter(n => !ids.has(n.id)).map(rectOf).filter(r => overlap(r, view));
+}
+function snapDelta(g, dx, dy) {
+  const b = g.box, tol = 6 / cam.zoom;
+  const axis = (pos, len, d, c, l) => { // лінії: край, центр, край
+    let best = null;
+    for (const o of g.others) for (const f of [0, 0.5, 1]) for (const k of f === 0.5 ? [0.5] : [0, 1]) {
+      const v = o[c] + o[l] * k - (b[c] + len * f + d); if (Math.abs(v) <= tol && (!best || Math.abs(v) < Math.abs(best.v) - 0.01)) best = { v, line: o[c] + o[l] * k, o };
+    }
+    return best;
+  };
+  const X = axis(b.x, b.w, dx, 'x', 'w'), Y = axis(b.y, b.h, dy, 'y', 'h');
+  dx = X ? dx + X.v : snap8(b.x + dx) - b.x; dy = Y ? dy + Y.v : snap8(b.y + dy) - b.y;
+  if (X) guides.push([X.line, Math.min(X.o.y, b.y + dy) - 12, X.line, Math.max(X.o.y + X.o.h, b.y + dy + b.h) + 12]);
+  if (Y) guides.push([Math.min(Y.o.x, b.x + dx) - 12, Y.line, Math.max(Y.o.x + Y.o.w, b.x + dx + b.w) + 12, Y.line]);
+  return [dx, dy];
+}
+function clearGesture() {
+  const g = gesture; if (g && g.type === 'move' && g.moved) dropLifted(); gesture = null; guides = []; marquee = null; tempPath = ''; aimId = null; lastMove = null;
+  if (g && view.hasPointerCapture(g.pid)) view.releasePointerCapture(g.pid);
+}
+function cancelGesture() {
+  const g = gesture; clearGesture();
+  if (g.type === 'move' && g.moved) txnCancel();
+  if (g.type === 'pan') setView(g.cam);
+  if (g.type === 'marquee') rt().sel = g.base;
+  flush();
+}
+view.addEventListener('pointercancel', () => { if (gesture) cancelGesture(); });
+view.addEventListener('pointerup', e => {
+  const g = gesture; if (!g || e.pointerId !== g.pid) return;
+  lastMove = { x: e.clientX, y: e.clientY, alt: e.altKey }; gestureFrame();
+  const p = toWorld(e.clientX, e.clientY), aim = aimId; clearGesture();
+  if (g.moved) {
+    lastClick = { t: 0 };
+    if (g.type === 'move') txnCommit();
+    else if (g.type === 'link') {
+      if (aim) { select([g.from]); connect(g.from, aim); }
+      else if (!hitNode(p)) dropNew(g.from, p);
+    } else if (g.type === 'end' && aim) changeEdges([g.edge], q => { q[g.end] = aim; });
+    flush(); return;
+  }
+  click(g, e, p); flush();
+});
+function dropNew(from, p) {
+  const r = rectOf(nodeById(from)), dx = p.x - (r.x + r.w / 2), dy = p.y - (r.y + r.h / 2), hor = Math.abs(dx) / r.w >= Math.abs(dy) / r.h / 2;
+  addLinked(from, null, n => [[from, n]], m => {
+    const z = sizeOf(m);
+    m.x = snap8(hor ? (dx > 0 ? p.x : p.x - z.w) : p.x - z.w / 2); m.y = snap8(hor ? p.y - z.h / 2 : dy > 0 ? p.y : p.y - z.h);
+    // Майже на одному рівні з джерелом: вирівняти, щоб стрілка була прямою
+    if (hor && Math.abs(m.y + z.h / 2 - (r.y + r.h / 2)) <= 10) m.y = r.y + r.h / 2 - z.h / 2;
+  });
+}
+function click(g, e, p) {
+  const T = g.T, key = T.port ? 'port' : T.node || T.edge || T.group || 'bg', now = performance.now();
+  const dbl = g.type !== 'pan' && key === lastClick.key && now - lastClick.t < 400 && Math.hypot(e.clientX - lastClick.x, e.clientY - lastClick.y) < 6;
+  lastClick = dbl ? { t: 0 } : { key, t: now, x: e.clientX, y: e.clientY };
+  if (g.type === 'link') { portClick = lastClick; ({ r: () => addNext(g.from), l: () => addPrevious(g.from), b: () => addNext(g.from, 'down'), t: () => addNext(g.from, 'up') })[T.port](); return; }
+  if (dbl && !g.add) {
+    if (T.node) { select([T.node]); openEditor('node', T.node); } else if (T.edge) openEditor('edge', T.edge); else if (T.group) openEditor('group', T.group); else newNodeAt(p, 'process');
+    return;
+  }
+  if (g.type === 'move' && T.node) { if (g.add) { if (g.was) rt().sel.nodes.delete(T.node); } else select([T.node]); }
+  else if (g.type === 'marquee') rt().sel = g.base;
+}
+
+view.addEventListener('contextmenu', e => {
+  e.preventDefault(); if (gesture) return;
+  finishInput(); const T = targetOf(e.target), x = rt().sel, id = T.port ? T.of : T.node;
+  if (id && nodeById(id)) { if (!x.nodes.has(id)) select([id]); flush(); nodeMenu(e.clientX, e.clientY); }
+  else if (T.end || T.edge) { const q = T.end ? T.of : T.edge; select([], [q]); flush(); edgeMenu(q, e.clientX, e.clientY); }
+  else if (T.group) { select([], [], T.group); flush(); groupMenu(T.group, e.clientX, e.clientY); }
+  else canvasMenu(e.clientX, e.clientY);
+});
+function menuAtSelection() {
+  const x = rt().sel, b = view.getBoundingClientRect(), at = (wx, wy) => { const q = toScreen(wx, wy); return [q.x + b.left, q.y + b.top]; };
+  if (x.group) { const r = groupRect(groupById(x.group), new Map(tab().nodes.map(n => [n.id, n]))); groupMenu(x.group, ...at(r.x + 12, r.y + 20)); }
+  else if (x.nodes.size) { const r = rectOf(nodeById([...x.nodes][0])); nodeMenu(...at(r.x + r.w, r.y + r.h / 2)); }
+  else if (x.edges.size) { const p = routes.get([...x.edges][0]).pts[1]; edgeMenu([...x.edges][0], ...at(p.x, p.y)); }
+  else canvasMenu(b.left + b.width / 2, b.top + b.height / 2);
+}
+
+// Миша: колесо масштабує. Трекпад: два пальці панорамують, щипок (ctrlKey) масштабує.
+let wheelMode = '', wheelAt = 0;
+$('stage').addEventListener('wheel', e => {
+  e.preventDefault(); if (gesture || e.target.closest('.float')) return;
+  const now = performance.now(), b = view.getBoundingClientRect();
+  if (now - wheelAt > 250) wheelMode = e.deltaMode !== 0 || (e.deltaX === 0 && e.wheelDeltaY && Math.abs(e.wheelDeltaY) % 120 === 0) ? 'mouse' : 'pad';
+  wheelAt = now;
+  const unit = e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? 400 : 1;
+  if (e.ctrlKey || (wheelMode === 'mouse' && !e.shiftKey)) {
+    const k = wheelMode === 'mouse' ? 0.0018 : 0.01; zoomAt(Math.exp(-clamp(e.deltaY * unit, -240, 240) * k), e.clientX - b.left, e.clientY - b.top);
+  } else { stopCam(); const sx = e.shiftKey && !e.deltaX ? e.deltaY : e.deltaX, sy = e.shiftKey && !e.deltaX ? 0 : e.deltaY; setView({ x: cam.x - sx * unit, y: cam.y - sy * unit, zoom: cam.zoom }); }
+}, { passive: false });
+
+// ---- 09-persist.js ----
+// Autosave, збереження та імпорт .napkin.json, очищення
+const KEY = 'napkin_v1_state', PREFIX = 'napkin_v1_', MAX_FILE = 10 * 1024 * 1024;
+let storageOk = true, saveTimer = 0, pending = false, paused = true;
+
+function setStatusText(text, bad) { const e = $('status'); if (e.textContent !== text) e.textContent = text; e.className = bad ? 'bad' : ''; $('backupBtn').hidden = !bad; }
+// Незавершена правка: непорожній текст зберігається, порожній чернетковий вузол або drag — ні
+function stableTab(t) {
+  if (!txn || txn.tabId !== t.id) return t;
+  const typed = editor && cleanLabel(ed.value);
+  const c = JSON.parse(typed ? snapshot(t) : txn.before);
+  if (typed) { const o = [...c.nodes, ...c.edges, ...c.groups].find(q => q.id === editor.id); if (o) o.label = typed; }
+  return { ...t, ...c };
+}
+const serialize = () => JSON.stringify({ ...doc, tabs: doc.tabs.map(stableTab) });
+function dirty() {
+  if (paused) return;
+  if (!storageOk) return setStatusText('Memory only', true);
+  pending = true; if (!saveTimer) { setStatusText('Saving'); saveTimer = setTimeout(saveNow, 350); }
+}
+function saveNow() {
+  clearTimeout(saveTimer); saveTimer = 0;
+  if (!pending || !storageOk) return;
+  try { localStorage.setItem(KEY, serialize()); pending = false; setStatusText('Saved locally'); }
+  catch (err) { setStatusText('Save failed', true); }
+}
+window.addEventListener('pagehide', saveNow);
+document.addEventListener('visibilitychange', () => { if (document.hidden) saveNow(); });
+
+function loadState() {
+  let raw = null, note = '';
+  try { const k = PREFIX + 'probe'; localStorage.setItem(k, '1'); localStorage.removeItem(k); raw = localStorage.getItem(KEY); }
+  catch (err) {
+    storageOk = false;
+    try { raw = localStorage.getItem(KEY); } catch (e2) { /* сховище повністю недоступне */ }
+  }
+  if (raw) {
+    try { const d = validateDoc(JSON.parse(raw)); bumpUid(d); doc = d; }
+    catch (err) { // не затираємо пошкоджений стан мовчки
+      try { localStorage.setItem(PREFIX + 'damaged', raw); } catch (e2) { /* немає місця */ }
+      note = 'Saved state was damaged. A raw copy is kept in local storage.';
+    }
+  }
+  if (!doc) freshDoc();
+  paused = false;
+  setStatusText(storageOk ? 'Saved locally' : 'Memory only', !storageOk);
+  if (note) toast(note, true);
+}
+
+function download(name, data, type) {
+  const url = URL.createObjectURL(data instanceof Blob ? data : new Blob([data], { type }));
+  const a = h('a', { href: url, download: name }); document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+}
+// Та сама канонічна схема, але з однією вкладкою
+function saveDiagram() {
+  const t = exportTab(); if (!t) return;
+  download(fileName(t.title) + '.napkin.json', JSON.stringify({ ...doc, activeTabId: t.id, nextSketch: 1, tabs: [t] }, null, 2), 'application/json');
+}
+function backup() {
+  finishInput();
+  const d = new Date(), p = v => String(v).padStart(2, '0');
+  download(`Napkin-${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}.napkin.json`, JSON.stringify(JSON.parse(serialize()), null, 2), 'application/json');
+}
+function importProject(text) {
+  let d; try { d = validateDoc(JSON.parse(text)); } catch (err) { toast('Not imported: ' + (err instanceof SyntaxError ? 'invalid JSON' : err.message), true); return false; }
+  finishInput();
+  const added = d.tabs.map(t => ({ id: uid('t'), title: t.title, view: t.view, ...cloneParts(t) }));
+  doc.tabs.push(...added); doc.nextSketch = Math.max(doc.nextSketch, d.nextSketch);
+  doc.settings = d.settings; // сітка і snap як у файлі
+  activate(added[Math.max(0, d.tabs.findIndex(t => t.id === d.activeTabId))].id);
+  toast(added.length === 1 ? `Imported “${added[0].title}”` : `Imported ${added.length} tabs`); return true;
+}
+$('file').addEventListener('change', async () => {
+  const f = $('file').files[0]; $('file').value = ''; if (!f) return;
+  if (f.size > MAX_FILE) return toast('Not imported: file is larger than 10 MiB', true);
+  let text; try { text = await f.text(); } catch (err) { return toast('Could not read the file', true); }
+  importProject(text);
+});
+async function clearLocal() {
+  if (!await confirmDialog('Clear local data?', 'All tabs will be closed and Napkin data in this browser removed. This cannot be undone. Back up first if you need it.', 'Clear data')) return;
+  paused = true; clearTimeout(saveTimer); saveTimer = 0; pending = false;
+  try { for (const k of Object.keys(localStorage)) if (k.startsWith(PREFIX)) localStorage.removeItem(k); }
+  catch (err) { paused = false; return toast('Could not clear local data', true); }
+  freshDoc(); activate(doc.activeTabId); paused = false; toast('Local data cleared');
+}
+
+// ---- 10-export.js ----
+// Mermaid, SVG, PNG. Кожен експорт працює зі знімком активної вкладки
+function exportTab() {
+  finishInput(); const t = JSON.parse(JSON.stringify(tab()));
+  if (!t.nodes.length) { toast('Nothing to export yet'); return null; }
+  return t;
+}
+function fileName(title) {
+  let n = title.replace(/[<>:"/\\|?*\u0000-\u001f]/g, '-').replace(/[. ]+$/, '').trim();
+  if (/^(con|prn|aux|nul|com\d|lpt\d)(\.|$)/i.test(n)) n = '_' + n;
+  return /[^-\s_.]/.test(n) ? n : 'Napkin';
+}
+
+const MM = { '&': '#amp;', '"': '#quot;', '<': '#lt;', '>': '#gt;', '#': '#35;', '|': '#124;', '[': '#91;', ']': '#93;', '{': '#123;', '}': '#125;', '`': '#96;', '\\': '#92;', '*': '#42;', '_': '#95;', '~': '#126;' };
+const mmText = v => v.split('\n').map(l => l.replace(/[&"<>#|[\]{}`\\*_~]/g, c => MM[c]).replace(/^(\s*\d+)([.)])/, (_, a, c) => a + `#${c.charCodeAt(0)};`).replace(/^(\s*)([-+])(?=\s)/, (_, a, c) => a + `#${c.charCodeAt(0)};`)).join('<br/>');
+function toMermaid(t) {
+  const id = new Map(t.nodes.map((n, i) => [n.id, 'n' + (i + 1)])), out = ['flowchart LR'];
+  const wrapKind = { process: ['["', '"]'], terminal: ['(["', '"])'], decision: ['{"', '"}'], database: ['[("', '")]'], note: ['["Note: ', '"]'] };
+  const line = (n, pad) => pad + id.get(n.id) + wrapKind[n.kind][0] + mmText(n.label) + wrapKind[n.kind][1];
+  const grouped = new Set(t.groups.flatMap(g => g.members));
+  t.groups.forEach((g, i) => {
+    out.push(`  subgraph g${i + 1}["${mmText(oneLine(g.label))}"]`);
+    for (const n of t.nodes) if (g.members.includes(n.id)) out.push(line(n, '    '));
+    out.push('  end');
+  });
+  for (const n of t.nodes) if (!grouped.has(n.id)) out.push(line(n, '  '));
+  for (const e of t.edges) out.push(`  ${id.get(e.from)} ${{ arrow: '-->', both: '<-->', dashed: '-.->' }[e.kind]}${e.label ? `|"${mmText(e.label)}"|` : ''} ${id.get(e.to)}`);
+  STATUS.forEach((q, i) => {
+    const ns = t.nodes.filter(n => n.status === i); if (!i || !ns.length) return;
+    const c = 'st' + q.name; out.push(`  classDef ${c} stroke:${q.color},stroke-width:2px`, `  class ${ns.map(n => id.get(n.id)).join(',')} ${c}`);
+  });
+  return out.join('\n') + '\n';
+}
+function toSvg(t) {
+  const b = contentBounds(t), x = Math.floor(b.x - 32), y = Math.floor(b.y - 32), w = Math.ceil(b.x + b.w + 32) - x, hh = Math.ceil(b.y + b.h + 32) - y;
+  const map = new Map(t.nodes.map(n => [n.id, n])), r = routeAll(t);
+  const root = s('svg', { width: w, height: hh, viewBox: `${x} ${y} ${w} ${hh}` }, s('title', { text: t.title }), s('rect', { x, y, width: w, height: hh, fill: COL.bg }));
+  for (const g of t.groups) root.append(buildGroup(g, groupRect(g, map), true));
+  for (const e of t.edges) root.append(buildEdge(e, r.get(e.id), true));
+  for (const n of t.nodes) { const g = buildNode(n, true); g.setAttribute('transform', `translate(${f1(n.x)} ${f1(n.y)})`); root.append(g); }
+  for (const e of t.edges) if (r.get(e.id).label) root.append(buildEdgeLabel(e, r.get(e.id).label));
+  for (const e of root.querySelectorAll('*')) for (const a of ['class', 'data-n', 'data-e', 'data-g', 'pointer-events']) e.removeAttribute(a);
+  // Символи, заборонені в XML 1.0, зламали б файл
+  const xml = new XMLSerializer().serializeToString(root).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\ufffe\uffff]/g, '');
+  return { xml: '<?xml version="1.0" encoding="UTF-8"?>\n' + xml, w, h: hh };
+}
+async function toPng(v) {
+  const scale = Math.min(2, 8192 / Math.max(v.w, v.h), Math.sqrt(32e6 / (v.w * v.h)));
+  const url = URL.createObjectURL(new Blob([v.xml], { type: 'image/svg+xml' }));
+  try {
+    const img = new Image(); img.src = url; await img.decode();
+    const c = document.createElement('canvas'); c.width = Math.max(1, Math.floor(v.w * scale)); c.height = Math.max(1, Math.floor(v.h * scale));
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    const blob = await new Promise(r => c.toBlob(r, 'image/png')); if (!blob) throw new Error('empty image');
+    return { blob, scale };
+  } finally { URL.revokeObjectURL(url); }
+}
+function exportMermaid() { const t = exportTab(); if (t) download(fileName(t.title) + '.mmd', toMermaid(t), 'text/plain;charset=utf-8'); }
+function exportSvg() { const t = exportTab(); if (t) download(fileName(t.title) + '.svg', toSvg(t).xml, 'image/svg+xml'); }
+async function exportPng() {
+  const t = exportTab(); if (!t) return;
+  try {
+    const r = await toPng(toSvg(t)); download(fileName(t.title) + '.png', r.blob);
+    if (r.scale < 2) toast(`Large sketch: PNG saved at ${r.scale.toFixed(2)}× instead of 2×`);
+  } catch (err) { toast('PNG export failed. Try SVG', true); }
+}
+async function copyText(text) {
+  try { await navigator.clipboard.writeText(text); return true; } catch (err) { /* запасний шлях нижче */ }
+  const ta = h('textarea', { style: 'position:fixed;left:-999px;top:0' }), back = document.activeElement;
+  ta.value = text; document.body.append(ta); ta.select();
+  let ok = false; try { ok = document.execCommand('copy'); } catch (err) { ok = false; }
+  ta.remove(); if (back) back.focus({ preventScroll: true });
+  return ok;
+}
+const mdFence = text => '```mermaid\n' + text.trimEnd() + '\n```\n';
+async function copyMermaid(markdown) {
+  const t = exportTab(); if (!t) return;
+  const raw = toMermaid(t), text = markdown ? mdFence(raw) : raw, what = markdown ? 'Mermaid (Markdown)' : 'Raw Mermaid';
+  if (await copyText(text)) return toast(what + ' copied');
+  showDialog(close => {
+    const ta = h('textarea', { readonly: true, 'data-focus': true, 'aria-label': 'Mermaid source' }); ta.value = text; ta.addEventListener('focus', () => ta.select());
+    return [h('h2', { text: 'Copy ' + what }), h('p', { text: 'The browser blocked the clipboard. Press Ctrl+C to copy the selected text' + (markdown ? ', already wrapped in a ```mermaid block' : '') + '. Download saves a plain .mmd file.' }), ta,
+      h('div', { class: 'acts' }, h('button', { text: 'Close', onclick: () => close(false) }), h('button', { class: 'go', text: 'Download .mmd', onclick: () => download(fileName(t.title) + '.mmd', raw, 'text/plain;charset=utf-8') }))];
+  });
+}
+
+// ---- 11-main.js ----
+// Старт
+buildToolbar();
+loadState();
+stopCam(); renderTabs(); flush(); focusCanvas();
+new ResizeObserver(() => { drawCamera(); }).observe($('stage'));
+window.addEventListener('focus', () => { if (!dlg.open && !menuEl && document.activeElement === document.body) focusCanvas(); });
+// Лише читання: діагностика й автотести
+window.__napkin = Object.freeze({
+  state: () => JSON.parse(serialize()),
+  selection: () => { const x = rt().sel; return { nodes: [...x.nodes], edges: [...x.edges], group: x.group }; },
+  history: () => ({ undo: rt().undo.length, redo: rt().redo.length }),
+  routes: () => [...routes].map(([id, r]) => ({ id, pts: r.pts, label: r.label })),
+  sizes: () => tab().nodes.map(n => ({ id: n.id, ...rectOf(n) })),
+  mermaid: () => toMermaid(tab()), svg: () => toSvg(tab()).xml,
+  editing: () => !!editor
+});
+
+})();
+</script>
+</body>
+</html>

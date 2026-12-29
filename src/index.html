@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src blob: data:">
+<title>Napkin</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,FAVICON">
+<style>
+/*CSS*/
+</style>
+</head>
+<body>
+<header id="bar">
+  <!--LOGO-->
+  <div id="tabs" role="tablist" aria-label="Sketches"></div>
+  <button id="newTab" class="ib" data-tip="New tab · Alt+N" aria-label="New tab">+</button>
+  <div class="grow"></div>
+  <div id="status" role="status"></div>
+  <button id="backupBtn" class="tb" hidden>Backup</button>
+  <button id="fileBtn" class="tb" aria-haspopup="menu">File</button>
+  <button id="exportBtn" class="tb primary" aria-haspopup="menu" data-tip="Export · E" data-tip-r>Export</button>
+  <button id="helpBtn" class="ib" data-tip="Keyboard shortcuts · ?" data-tip-r aria-label="Keyboard shortcuts">?</button>
+</header>
+<main id="stage">
+  <div id="view">
+    <canvas id="grid" aria-hidden="true"></canvas>
+    <svg id="scene" xmlns="http://www.w3.org/2000/svg" aria-label="Diagram"></svg>
+    <svg id="live" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"></svg>
+  </div>
+  <div id="empty"><div class="e1">Think. Sketch. Connect.</div><div class="e2">Start typing or double-click · Tab to connect · ? for keys</div></div>
+  <textarea id="ed" class="idle" aria-label="Diagram canvas and label editor" spellcheck="false" autocomplete="off" autocapitalize="off" maxlength="5000" rows="1"></textarea>
+  <div id="tools" class="float" role="toolbar" aria-label="Tools"></div>
+  <div id="zoom" class="float" role="toolbar" aria-label="Zoom"></div>
+  <a id="credit" class="credit" href="https://github.com/Pashlikson" target="_blank" rel="noopener noreferrer" tabindex="-1" draggable="false">Made by Pashlikson</a>
+  <div id="hud" hidden></div>
+  <div id="toast" role="status" hidden></div>
+</main>
+<dialog id="dlg"></dialog>
+<input id="file" type="file" accept=".json,application/json" hidden>
+<script>
+/*JS*/
+</script>
+</body>
+</html>

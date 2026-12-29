@@ -1,0 +1,37 @@
+# Команди, яких не торкаються інші частини: клавіші, панель, меню, вставка тексту
+from lib import *
+with sync_playwright() as pw:
+    a = App(pw); m = a.p.mouse; B = lambda n: a.p.locator('#tools,#zoom').get_by_role('button', name=n, exact=False).first.click()
+    zoom = lambda: a.tab()['view']['zoom']; hist = lambda: a.js('__napkin.history()'); off = lambda: a.key('Escape')
+    menu = lambda label, item: (a.click(label, button='right'), a.menu(item))
+    a.type('One'); a.key('Ctrl+Enter'); a.key('Insert'); a.type('Two'); a.key('Ctrl+Enter'); check('Insert: independent, no overlap', a.labels() == ['One', 'Two'] and a.links() == [] and a.box('Two')[1] >= a.box('One')[1] + 60)
+    off(); a.key('+', code='Equal'); check('+', zoom() == 1.25, zoom()); a.key('-'); a.key('-'); check('-', abs(zoom() - .8) < .01, zoom()); a.key('0'); check('0', zoom() == 1)
+    B('Zoom in'); check('btn +', zoom() == 1.25); B('Zoom out'); check('btn -', zoom() == 1); B('Zoom in'); B('Zoom to 100%'); check('btn 100%', zoom() == 1); a.js("()=>0"); B('Fit all'); a.settle(); check('btn Fit', all(0 < a.box(l)[0] < 1280 for l in ('One', 'Two')))
+    v = a.tab()['view']; m.move(200, 600); a.cdp.send('Input.dispatchKeyEvent', dict(type='rawKeyDown', key=' ', code='Space', windowsVirtualKeyCode=32)); a.drag((200, 600), (260, 640)); a.cdp.send('Input.dispatchKeyEvent', dict(type='keyUp', key=' ', code='Space', windowsVirtualKeyCode=32)); w = a.tab()['view']; check('Space+drag', (round(w['x'] - v['x']), round(w['y'] - v['y'])) == (60, 40), (v, w))
+    B('Pan ·'); a.drag((260, 640), (200, 600)); check('Hand tool', a.tab()['view'] == v, a.tab()['view']); B('Select ·')
+    off(); B('Add block'); a.type('Btn'); m.click(150, 640); check('toolbar add', a.labels()[-1] == 'Btn'); B('Choose shape'); a.menu('Terminal'); a.type('Term'); m.click(150, 640); check('toolbar shape', a.tab()['nodes'][-1]['kind'] == 'terminal')
+    off(); B('Connect ·'); a.click('One'); a.click('Two'); check('toolbar connect', a.links() == [('One', 'Two')], a.links()); a.p.get_by_role('button', name='Undo').click(); ok = a.links() == []; a.p.get_by_role('button', name='Redo').click(); check('toolbar undo/redo', ok and a.links() == [('One', 'Two')])
+    p = a.js("(()=>{const r=document.querySelector('.edge .ln').getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]})()"); m.click(*p); check('edge selected', len(a.sel()['edges']) == 1, a.sel()); E = lambda: a.tab()['edges'][0]
+    a.key('r'); check('R', a.links() == [('Two', 'One')]); a.key('l'); k1 = E()['kind']; a.key('l'); k2 = E()['kind']; a.key('l'); check('L cycles', (k1, k2, E()['kind']) == ('both', 'dashed', 'arrow')); a.key('Delete'); check('Delete edge only', a.links() == [] and len(a.labels()) == 4)
+    menu('One', 'Add next'); a.type('Next'); m.click(150, 640); check('menu next', ('One', 'Next') in a.links()); menu('One', 'Add previous'); a.type('Prev'); m.click(150, 640); check('menu previous', ('Prev', 'One') in a.links()); menu('Next', 'Add sibling'); a.type('Sib'); m.click(150, 640); check('menu sibling', ('One', 'Sib') in a.links(), a.links())
+    a.key('f'); a.settle(); menu('Btn', 'Connect'); a.click('Term'); check('menu connect', ('Btn', 'Term') in a.links()); n = len(a.labels())
+    menu('Btn', 'Copy'); m.click(150, 640, button='right'); a.menu('Paste'); check('menu copy/paste', len(a.labels()) == n + 1 and a.labels()[-1] == 'Btn'); menu('Term', 'Cut'); check('menu cut', 'Term' not in a.labels()); a.key('Ctrl+v'); a.settle(); check('paste after menu cut', a.labels()[-1] == 'Term', a.labels())
+    off(); a.p.evaluate("t=>navigator.clipboard.writeText(t)", 'Рядок 1\n<b>2</b>'); a.key('Ctrl+v'); a.settle(); check('external text becomes a block', a.labels()[-1] == 'Рядок 1\n<b>2</b>', a.labels()); a.key('Delete')
+    a.key('Alt+n'); a.type('A'); a.key('Tab'); a.type('B'); a.key('Tab'); a.type('C'); a.key('Ctrl+Enter'); a.key('Ctrl+a'); a.key('g'); G = lambda: a.tab()['groups']
+    top = lambda: a.js("(()=>{const r=document.querySelector('.gtop').getBoundingClientRect();return [r.right-30,r.y+6]})()"); gm = lambda i: (a.settle(), m.click(*top(), button='right'), a.menu(i))
+    gm('Rename'); a.type('Оплата'); a.key('Enter'); check('group rename', G()[0]['label'] == 'Оплата'); gm('Select members'); check('group select members', len(a.sel()['nodes']) == 3 and a.sel()['group'] is None)
+    gm('Duplicate'); check('group duplicate', len(G()) == 2 and len(a.labels()) == 6); a.key('Ctrl+z'); a.settle(); m.click(*top()); a.key('Delete'); check('delete frame keeps blocks', G() == [] and len(a.labels()) == 3); a.key('Ctrl+z'); a.settle(); m.click(*top()); a.key('Shift+g'); check('Shift+G', G() == [] and len(a.labels()) == 3); a.key('Ctrl+z')
+    gm('Ungroup'); check('menu ungroup', G() == []); a.key('Ctrl+z'); gm('Delete with contents'); a.p.get_by_role('button', name='Delete', exact=True).click(); a.settle(); check('delete with contents', a.labels() == []); a.key('Ctrl+z'); check('undo restores group', len(a.labels()) == 3 and len(G()) == 1)
+    S = lambda: a.state()['settings']; m.click(150, 640, button='right'); a.menu('Show grid'); m.click(150, 640, button='right'); a.menu('Snap'); check('grid/snap toggles', S() == dict(grid=False, snap=False), S()); m.click(150, 640, button='right'); a.menu('Select all'); check('menu select all', len(a.sel()['nodes']) == 3); m.click(150, 640, button='right'); a.menu('Fit all')
+    # Помітка авторства
+    c = a.p.locator('#credit'); r = c.bounding_box(); t = a.p.locator('#tools').bounding_box(); check('credit bottom left', r['x'] < 30 and r['y'] > 670 and r['x'] + r['width'] < t['x'], r)
+    A = "e=>[e.getAttribute('href'),e.target,e.rel]"; want = ['https://github.com/Pashlikson', '_blank', 'noopener noreferrer']; check('credit link', c.evaluate(A) == want)
+    a.js("()=>{window.__n=0;document.addEventListener('click',e=>{if(e.target.closest('.credit')){e.preventDefault();__n++}})}"); c.click(); check('credit click keeps canvas focus', a.js("[__n,document.activeElement.id]") == [1, 'ed'])
+    a.key('Escape'); v = a.tab()['view']; m.move(r['x'] + r['width'] + 60, r['y'] - 60); m.down(); m.move(r['x'] + 20, r['y'] + 6, steps=5); a.settle(); q = a.p.locator('.marquee').count(); m.up(); check('marquee passes over credit', q == 1)
+    m.move(r['x'] + r['width'] + 12, r['y'] + 8); m.down(button='middle'); m.move(r['x'] + r['width'] + 52, r['y'] + 8, steps=4); a.settle(); m.up(button='middle'); check('pan right next to credit', round(a.tab()['view']['x'] - v['x']) == 40)
+    check('credit not in exports', not any('Pashlikson' in x for x in (a.js('__napkin.svg()'), a.js('__napkin.mermaid()'))) and 'Pashlikson' not in json.dumps(a.state()))
+    a.key('?'); a.settle(); check('credit in help, Close focused', a.p.locator('#dlg .credit').evaluate(A) == want and a.js('document.activeElement.textContent') == 'Close'); a.key('Escape')
+    check('favicon inlined', a.js("document.querySelector('link[rel=icon]').href").startswith('data:image/svg+xml,') and a.js("async()=>{const i=new Image();i.src=document.querySelector('link[rel=icon]').href;await i.decode();return true}"))
+    check('no network requests', [x for x in a.requests if not x.startswith(('file:', 'blob:', 'data:'))] == [], a.requests)
+    check('no console errors', a.errors == [], a.errors); a.close()
+done()

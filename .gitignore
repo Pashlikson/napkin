@@ -1,0 +1,26 @@
+# Dependencies and caches
+node_modules/
+__pycache__/
+*.pyc
+
+# OS files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Editors and local tool settings
+.vscode/
+.idea/
+.claude/
+*.swp
+*~
+
+# Temporary files
+*.tmp
+*.log
+*.bak
+
+# Local working materials, not part of the public project
+/napkin_mvp_v1_1.md
+/Napkin_Logo.png
+/UI_example.png
