@@ -71,7 +71,11 @@ with sync_playwright() as pw:
         x, y = centre(tabs(a).nth(3)); m.move(x, y); m.down(); m.move(200, y, steps=8); a.key('Escape'); a.p.wait_for_timeout(200); m.up(); a.settle(); check('FIX-05 Esc cancels', T() == list('BCAD') and a.state()['activeTabId'] == act); m.move(x, y); m.down(); m.move(200, y, steps=8); a.js("window.dispatchEvent(new PointerEvent('pointercancel'))"); m.up(); a.settle(); check('FIX-05 pointercancel cancels', T() == list('BCAD'))
         tabs(a).nth(0).dblclick(); check('FIX-05 double-click still renames', a.p.locator('.tab input').count() == 1); a.key('Escape'); a.p.locator('.tab input').press('Escape') if a.p.locator('.tab input').count() else None
         tabs(a).nth(3).click(button='middle'); check('FIX-05 middle click still closes', T() == list('BCA')); tabs(a).nth(2).locator('.x').click(); check('FIX-05 cross still closes', T() == list('BC'))
-        [a.key('Alt+n') for _ in range(18)]; tabs(a).nth(19).click(); x, y = centre(tabs(a).nth(19)); L = a.p.locator('#tabs').bounding_box(); m.move(x, y); m.down(); m.move(L['x'] + 8, y, steps=6); a.p.wait_for_timeout(1700); m.up(); a.settle(); check('FIX-05 edge scrolling reaches the first place', a.state()['activeTabId'] == a.state()['tabs'][0]['id'], a.p.locator('#tabs').evaluate('e=>e.scrollLeft')); a.saved(); o = T(); a.p.reload(); a.settle(); check('FIX-05 order after reload', T() == o); check('no errors 4', a.errors == [], a.errors); a.close()
+        [a.key('Alt+n') for _ in range(18)]; tabs(a).nth(19).click(); x, y = centre(tabs(a).nth(19)); L = a.p.locator('#tabs').bounding_box(); m.move(x, y); m.down(); m.move(L['x'] + 8, y, steps=6)
+        for _ in range(100):  # прокручування йде покадрово: чекаємо на край, а не фіксований час
+            if a.p.locator('#tabs').evaluate('e=>e.scrollLeft') == 0: break
+            a.p.wait_for_timeout(100)
+        m.up(); a.settle(); check('FIX-05 edge scrolling reaches the first place', a.state()['activeTabId'] == a.state()['tabs'][0]['id'], a.p.locator('#tabs').evaluate('e=>e.scrollLeft')); a.saved(); o = T(); a.p.reload(); a.settle(); check('FIX-05 order after reload', T() == o); check('no errors 4', a.errors == [], a.errors); a.close()
     @case('FIX-05 keyboard')
     def _():
         a = App(pw); a.key('Alt+n'); a.key('Alt+n'); [rename(a, i, n) for i, n in enumerate(('Перша', 'Друга', 'Друга'))]; cur = lambda: a.state()['tabs'].index(a.tab()); A = lambda: a.js('document.activeElement.textContent')

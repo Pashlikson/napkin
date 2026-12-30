@@ -45,12 +45,19 @@ with sync_playwright() as pw:
         a, b = pair(); zoom(b); a.p.wait_for_timeout(200); b.js('()=>{window.__mute=1}'); add(a, 'P'); a.saved(); add(a, 'Q'); a.saved(); b.js("()=>{window.__mute=0;window.dispatchEvent(new Event('focus'))}"); b.settle(); check('FIX-01 a window without own work does not claim any', status(b) == 'Changed elsewhere' and 'not saved' not in b.notice() and drafts(b) == 0, (status(b), b.notice())); a.close()
     @case('FIX-01 back button after clearing')
     def _():
-        br = pw.chromium.launch(channel=os.environ.get('NAPKIN_CHANNEL', 'chrome'), headless=True, ignore_default_args=['--disable-back-forward-cache']); ctx = br.new_context(viewport=dict(width=1280, height=720))
-        def page(): q = App.__new__(App); q.b, q.ctx, q.p = br, ctx, ctx.new_page(); q.wire(U, "window.addEventListener('pageshow',e=>{if(e.persisted)localStorage.setItem('test_persisted','1')})"); return q
-        a = page(); a.type('SECRET'); a.key('Ctrl+Enter'); a.saved(); b = page(); zoom(b); b.p.goto(base + '/blank.html'); a.p.wait_for_timeout(200); a.p.locator('#fileBtn').click(); a.menu('Clear local data'); a.p.get_by_role('button', name='Clear data').click(); a.settle(); a.type('Fresh'); a.key('Ctrl+Enter'); a.saved()
-        try: b.p.go_back(timeout=1500)
-        except Exception: pass  # повернення з кешу не дає події load
-        a.p.wait_for_timeout(700); check('FIX-01 page came back from the back/forward cache', a.js("localStorage.getItem('test_persisted')") == '1'); check('FIX-01 Back does not return cleared sketches to storage', 'SECRET' not in blob(a) and a.stored_labels() == ['Fresh']); br.close()
+        def attempt():
+            br = pw.chromium.launch(channel=os.environ.get('NAPKIN_CHANNEL', 'chrome'), headless=True, ignore_default_args=['--disable-back-forward-cache']); ctx = br.new_context(viewport=dict(width=1280, height=720))
+            def page(): q = App.__new__(App); q.b, q.ctx, q.p = br, ctx, ctx.new_page(); q.wire(U, "window.addEventListener('pageshow',e=>{if(e.persisted)localStorage.setItem('test_persisted','1')})"); return q
+            a = page(); a.type('SECRET'); a.key('Ctrl+Enter'); a.saved(); b = page(); zoom(b); b.p.goto(base + '/blank.html'); a.p.wait_for_timeout(200); a.p.locator('#fileBtn').click(); a.menu('Clear local data'); a.p.get_by_role('button', name='Clear data').click(); a.settle(); a.type('Fresh'); a.key('Ctrl+Enter'); a.saved()
+            try: b.p.go_back(timeout=1500)
+            except Exception: pass  # повернення з кешу не дає події load
+            a.p.wait_for_timeout(700); r = a.js("localStorage.getItem('test_persisted')") == '1', 'SECRET' not in blob(a) and a.stored_labels() == ['Fresh']; br.close(); return r
+        # Браузер інколи сам викидає сторінку з кешу (IgnoreEventAndEvict): повторюємо, доки вона справді повернеться з нього
+        clean = True
+        for _ in range(8):
+            cached, ok = attempt(); clean = clean and ok
+            if cached: break
+        check('FIX-01 page came back from the back/forward cache', cached); check('FIX-01 Back does not return cleared sketches to storage', clean)
     @case('FIX-01 clearing missed without locks')
     def _():
         off = "Object.defineProperty(navigator,'locks',{value:undefined});"; a = App(pw, url=U, init=off); a.type('SECRET'); a.key('Ctrl+Enter'); a.saved(); a.p.wait_for_timeout(300); b = a.peer(init=off + MUTE); zoom(b); b.js('()=>{window.__mute=1}'); a.p.wait_for_timeout(300); a.p.locator('#fileBtn').click(); a.menu('Clear local data'); a.p.get_by_role('button', name='Clear data').click(); a.settle(); b.p.locator('#zoom button').first.click(); b.p.wait_for_timeout(700); check('FIX-01 no locks: zoom does not bring cleared data back', 'SECRET' not in blob(a)); a.close()

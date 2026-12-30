@@ -33,7 +33,7 @@ with sync_playwright() as pw:
     def _():
         a = App(pw); a.load(doc_b()); a.js("()=>{window.__clip=[];navigator.clipboard.writeText=t=>{__clip.push(t);return Promise.resolve()}}"); got = [export(a, x)[1] for x in ('SVG', 'Mermaid (.mmd)')]; a.p.locator('#fileBtn').click()
         with a.p.expect_download() as dl: a.menu('Save diagram')
-        got.append(pathlib.Path(dl.value.path()).read_bytes()); a.key('e'); a.key('c'); 
+        got.append(pathlib.Path(dl.value.path()).read_bytes()); a.key('e'); a.key('c');
         a.ctxmenu('e', 'c'); a.settle(); got += [x.encode() for x in a.js('__clip')]; check('G10 other tab never leaks into SVG, .mmd, .napkin.json, clipboard', len(got) >= 4 and not any(SECRET in x for x in got) and all('Кава'.encode() in x for x in got), len(got))
         a.p.locator('.tab').nth(1).locator('.x').click(); a.p.get_by_role('button', name='Close tab').last.click(); a.p.locator('#fileBtn').click()
         with a.p.expect_download() as dl: a.menu('Save all tabs')
