@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src blob: data:">
+<meta name="application-name" content="Napkin">
+<meta name="version" content="1.0.0">
 <title>Napkin</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%22216%20373%20600%20600%22%3E%3Crect%20x%3D%22216%22%20y%3D%22373%22%20width%3D%22600%22%20height%3D%22600%22%20rx%3D%22130%22%20fill%3D%22%231B2030%22%2F%3E%3Cpath%20d%3D%22M327.5%20848V538A60%2060%200%200%201%20441.4%20512.7L590.6%20833.3A60%2060%200%200%200%20705.5%20808V498%22%20fill%3D%22none%22%20stroke%3D%22%23F4F7FF%22%20stroke-width%3D%2268%22%2F%3E%3Ccircle%20cx%3D%22327.5%22%20cy%3D%22848.5%22%20r%3D%2266%22%20fill%3D%22%233B67FF%22%2F%3E%3Ccircle%20cx%3D%22706%22%20cy%3D%22498%22%20r%3D%2266%22%20fill%3D%22%23859CEB%22%2F%3E%3C%2Fsvg%3E">
 <style>
@@ -28,6 +30,11 @@ body{display:flex;flex-direction:column}
 .tab .x{width:20px;height:20px;border-radius:5px;margin-left:5px;padding:0;color:var(--eng);font-size:14px;line-height:18px;flex:none}
 .tab .x:hover{background:#ffffff1c;color:#fff}
 .grow{flex:1}
+.tab.drag{opacity:.55}
+#tabs.drop{cursor:grabbing}
+#tabs{position:relative}
+#dropMark{position:absolute;top:7px;width:3px;height:30px;border-radius:2px;background:var(--focus);pointer-events:none;z-index:2}
+#tabMenu{width:26px;margin-left:-4px;font-size:18px;line-height:1}
 .ib{width:30px;height:30px;border-radius:8px;flex:none;color:var(--eng);font-size:16px;padding:0}
 .tb{height:30px;padding:0 12px;border-radius:8px;flex:none;color:#DCE4F8}
 .ib:hover,.tb:hover{background:#ffffff14;color:#fff}
@@ -68,13 +75,21 @@ body{display:flex;flex-direction:column}
 .credit:hover,.credit:focus-visible{opacity:.95;text-decoration:underline;text-underline-offset:3px}
 #credit{position:absolute;left:16px;bottom:22px;z-index:1;user-select:none}
 dialog .credit{margin-right:auto;align-self:center;opacity:.75}
+#notice{position:absolute;left:50%;top:12px;transform:translateX(-50%);z-index:7;width:max-content;max-width:min(760px,calc(100% - 24px));background:#0f1320f7;border:1px solid #FF806F;border-radius:10px;padding:10px 12px;box-shadow:0 8px 28px #0b0e18a0}
+#notice b{display:block;font-weight:600}
+#notice p{margin:2px 0 9px;color:#C5D1EE}
+#notice .acts{display:flex;flex-wrap:wrap;gap:6px}
+#notice button{height:30px;padding:0 12px;border-radius:7px;border:1px solid var(--line)}
+#notice button:hover{background:#ffffff14}
+#notice button.go{background:#2F57E0;border-color:#2F57E0}
+#notice button.danger{border-color:#FF806F;color:#FFB3A8}
 #hud,#toast{position:absolute;left:50%;transform:translateX(-50%);bottom:70px;background:#0f1320f2;border:1px solid #859ceb55;border-radius:8px;padding:7px 12px;font:12px var(--mono);color:#DCE4F8;z-index:6;max-width:90%;pointer-events:none;text-align:center}
 #toast{bottom:112px;font-family:var(--sans);font-size:13px}
 #toast.bad{border-color:#FF806F}
-.menu{position:fixed;z-index:30;min-width:216px;max-height:calc(100vh - 12px);overflow:auto;background:#1f2638;border:1px solid #859ceb55;border-radius:10px;padding:5px;box-shadow:0 12px 34px #0b0e18b0;outline:none}
+.menu{position:fixed;z-index:30;min-width:216px;max-width:min(340px,calc(100vw - 12px));max-height:calc(100vh - 12px);overflow:auto;background:#1f2638;border:1px solid #859ceb55;border-radius:10px;padding:5px;box-shadow:0 12px 34px #0b0e18b0;outline:none}
 .menu hr{border:0;border-top:1px solid #859ceb30;margin:5px 6px}
 .menu .mi{display:flex;width:100%;align-items:center;height:28px;padding:0 9px;border-radius:6px;text-align:left;gap:18px;outline:none}
-.menu .mi span{flex:1}.menu kbd{font:11px var(--mono);color:var(--eng)}
+.menu .mi span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.menu kbd{font:11px var(--mono);color:var(--eng)}
 .menu .mi:hover:not(:disabled),.menu button:focus{background:#2F57E0;color:#fff;outline:none}
 .menu .mi:hover kbd,.menu .mi:focus kbd{color:#fff}
 .menu .mi:disabled kbd{color:#C5D1EE}
@@ -86,6 +101,7 @@ dialog .credit{margin-right:auto;align-self:center;opacity:.75}
 dialog{background:#1f2638;color:var(--text);border:1px solid #859ceb66;border-radius:12px;padding:20px 22px;max-width:min(860px,94vw);max-height:90vh;box-shadow:0 20px 60px #0009;outline:none}
 dialog::backdrop{background:#10141f99}
 dialog h2{margin:0 0 8px;font-size:16px;font-weight:600;overflow-wrap:anywhere}
+dialog h2 small{float:right;font:11px var(--mono);color:var(--eng)}
 dialog p{margin:0 0 16px;color:#C5D1EE;max-width:440px;overflow-wrap:anywhere}
 dialog .acts{display:flex;justify-content:flex-end;gap:8px}
 dialog .acts button{height:34px;padding:0 16px;border-radius:8px;border:1px solid var(--line)}
@@ -120,6 +136,9 @@ dialog textarea{width:min(560px,80vw);height:220px;background:var(--deep);color:
 .ph{fill:transparent;cursor:crosshair}.ph:hover+.port{fill:#fff;stroke:#3B67FF;stroke-width:2.5}
 .guide{stroke:#6F90FF;stroke-dasharray:4 3;fill:none;pointer-events:none}
 .marquee{fill:#3B67FF;fill-opacity:.12;stroke:#6F90FF;pointer-events:none}
+.port.on{fill:#FFDA79;stroke:#fff}
+.hot{pointer-events:none}.hot .hl{fill:none;stroke:#FFDA79;stroke-width:2.5;stroke-linejoin:round}.hot .hh{fill:#FFDA79}
+.end>.shape{stroke:#FFDA79;stroke-width:2}
 .temp{fill:none;stroke:#6F90FF;stroke-width:1.75;stroke-dasharray:6 4;pointer-events:none}
 .eh{fill:#1B2030;stroke:#6F90FF;stroke-width:2;cursor:grab}
 
@@ -130,6 +149,7 @@ dialog textarea{width:min(560px,80vw);height:220px;background:var(--deep);color:
   <svg id="brand" role="img" aria-label="Napkin" viewBox="276 437 2012 575" fill="#F4F7FF"><path d="M327.5 848V538A60 60 0 0 1 441.4 512.700L590.6 833.300A60 60 0 0 0 705.5 808V498" fill="none" stroke="#F4F7FF" stroke-width="55"/><circle cx="327.5" cy="848.5" r="50" fill="#3B67FF"/><circle cx="706" cy="498" r="49.5" fill="#859CEB"/><path fill-rule="evenodd" d="M791 739A145 157 0 0 1 1081 739A145 157 0 0 1 791 739ZM874 738.500A76 82.5 0 0 0 1026 738.500A76 82.5 0 0 0 874 738.500Z"/><path d="M1021 588H1103V889H1021V768A76 82.5 0 0 0 1021 709Z"/><path fill-rule="evenodd" d="M1192 739A145 157 0 0 1 1482 739A145 157 0 0 1 1192 739ZM1248 738.500A76 82.5 0 0 0 1400 738.500A76 82.5 0 0 0 1248 738.500Z"/><path d="M1171 588H1254V709A76 82.5 0 0 0 1254 768V1010H1171ZM1533 439H1615V721L1721 588H1812L1695 731L1817 889H1721L1615 749V889H1533ZM1856 588H1938V889H1856ZM2007 588H2088V617C2106 594 2135 582 2170 582C2243 582 2286 629 2286 706V889H2204V718C2204 677 2183 656 2147 656C2110 656 2088 680 2088 718V889H2007Z"/><circle cx="1897" cy="497" r="49" fill="#3B67FF"/></svg>
   <div id="tabs" role="tablist" aria-label="Sketches"></div>
   <button id="newTab" class="ib" data-tip="New tab · Alt+N" aria-label="New tab">+</button>
+  <button id="tabMenu" class="ib" data-tip="Tabs · Alt+M" aria-label="Tabs" aria-haspopup="menu">▾</button>
   <div class="grow"></div>
   <div id="status" role="status"></div>
   <button id="backupBtn" class="tb" hidden>Backup</button>
@@ -145,6 +165,7 @@ dialog textarea{width:min(560px,80vw);height:220px;background:var(--deep);color:
   </div>
   <div id="empty"><div class="e1">Think. Sketch. Connect.</div><div class="e2">Start typing or double-click · Tab to connect · ? for keys</div></div>
   <textarea id="ed" class="idle" aria-label="Diagram canvas and label editor" spellcheck="false" autocomplete="off" autocapitalize="off" maxlength="5000" rows="1"></textarea>
+  <div id="notice" role="alert" hidden></div>
   <div id="tools" class="float" role="toolbar" aria-label="Tools"></div>
   <div id="zoom" class="float" role="toolbar" aria-label="Zoom"></div>
   <a id="credit" class="credit" href="https://github.com/Pashlikson" target="_blank" rel="noopener noreferrer" tabindex="-1" draggable="false">Made by Pashlikson</a>
@@ -158,6 +179,7 @@ dialog textarea{width:min(560px,80vw);height:220px;background:var(--deep);color:
 'use strict';
 // ---- 01-core.js ----
 // Константи, DOM-утиліти, іконки
+const VERSION = '1.0.0'; // версія застосунку; версія схеми даних окрема (validateDoc)
 const NS = 'http://www.w3.org/2000/svg';
 const SANS = "'Segoe UI Variable Text','Segoe UI',system-ui,sans-serif";
 const MONO = "Consolas,'JetBrains Mono',monospace";
@@ -224,6 +246,9 @@ const edgeById = (id, t = tab()) => t.edges.find(e => e.id === id);
 const groupById = (id, t = tab()) => t.groups.find(g => g.id === id);
 const groupOf = (id, t = tab()) => t.groups.find(g => g.members.includes(id));
 
+// Більше вкладок не прочитав би й валідатор, тому не даємо їх створити
+const MAX_TABS = 1000;
+function roomFor(n) { if (doc.tabs.length + n <= MAX_TABS) return true; toast(`Napkin opens up to ${MAX_TABS} tabs. Close some first`, true); return false; }
 function newTab(title) {
   return { id: uid('t'), title: title || 'Sketch ' + doc.nextSketch++, view: { x: 0, y: 0, zoom: 1 }, nodes: [], edges: [], groups: [] };
 }
@@ -295,14 +320,14 @@ function cloneParts(src, ids) {
 
 // Сувора перевірка зовнішніх даних. Повертає очищену копію або кидає Error.
 function validateDoc(d) {
-  const bad = m => { throw new Error(m); };
+  const bad = (m, kind) => { throw Object.assign(new Error(m), { kind }); };
   const obj = v => v !== null && typeof v === 'object' && !Array.isArray(v);
   const num = v => typeof v === 'number' && Number.isFinite(v) && Math.abs(v) <= 1e7;
   const str = (v, max) => typeof v === 'string' && v.length <= max;
   const idOk = v => typeof v === 'string' && /^[\w-]{1,64}$/.test(v);
   if (!obj(d) || d.format !== 'napkin') bad('Not a Napkin file');
-  if (d.version !== 1) bad('Unsupported version');
-  if (!Array.isArray(d.tabs) || !d.tabs.length || d.tabs.length > 1000) bad('No tabs');
+  if (d.version !== 1) bad('Unsupported version', 'version');
+  if (!Array.isArray(d.tabs) || !d.tabs.length || d.tabs.length > MAX_TABS) bad('No tabs');
   const tabIds = new Set();
   const tabs = d.tabs.map(t => {
     if (!obj(t) || !idOk(t.id) || tabIds.has(t.id)) bad('Bad tab id');
@@ -323,7 +348,9 @@ function validateDoc(d) {
       if (!obj(e)) bad('Bad arrow');
       take(e.id);
       if (!EDGE_KINDS.includes(e.kind) || !str(e.label, 5000) || !nodeIds.has(e.from) || !nodeIds.has(e.to) || e.from === e.to) bad('Bad arrow');
-      return { id: e.id, from: e.from, to: e.to, kind: e.kind, label: e.label };
+      const out = { id: e.id, from: e.from, to: e.to, kind: e.kind, label: e.label };
+      for (const k of ['fromSide', 'toSide']) if (e[k] !== undefined) { if (!SIDES.includes(e[k])) bad('Bad arrow side'); out[k] = e[k]; }
+      return out;
     });
     const groups = t.groups.map(g => {
       if (!obj(g)) bad('Bad group');
@@ -441,49 +468,82 @@ function portPoint(r, side, off = 0) {
 }
 
 const SIDES = ['r', 'l', 'b', 't'];
-function connectPorts(a, sa, b, sb, off, lane) {
-  const p = portPoint(a, sa, off), q = portPoint(b, sb, off), da = DIR[sa], db = DIR[sb], hor = da[0] !== 0;
+// Простий маршрут між двома сторонами. oa, ob: зсув уздовж сторони; lane: зсув середнього відрізка. null, якщо не вміщається
+function connectPorts(a, sa, b, sb, oa = 0, ob = 0, lane = 0) {
+  const p = portPoint(a, sa, oa), q = portPoint(b, sb, ob), da = DIR[sa], db = DIR[sb], hor = da[0] !== 0;
   // u: вісь виходу, v: поперечна
   const P = hor ? [p.x, p.y] : [p.y, p.x], Q = hor ? [q.x, q.y] : [q.y, q.x], sg = hor ? da[0] : da[1];
   const pt = (u, v) => hor ? { x: u, y: v } : { x: v, y: u };
   if (da[0] === -db[0] && da[1] === -db[1]) {
     const gap = (Q[0] - P[0]) * sg;
     if (gap < 20) return null;
-    if (Math.abs(P[1] - Q[1]) <= 6) { const v = (P[1] + Q[1]) / 2; return { pts: [pt(P[0], v), pt(Q[0], v)], cost: gap + (hor ? 0 : 20) }; }
-    const room = Math.max(0, gap / 2 - 14), shift = clamp(lane - off * Math.sign((Q[1] - P[1]) * sg), -room, room);
-    const m = (P[0] + Q[0]) / 2 + shift;
-    return { pts: [pt(P[0], P[1]), pt(m, P[1]), pt(m, Q[1]), pt(Q[0], Q[1])], cost: gap + Math.abs(P[1] - Q[1]) + (hor ? 10 : 40) };
+    if (Math.abs(P[1] - Q[1]) <= 6) { const v = (P[1] + Q[1]) / 2; return { pts: [pt(P[0], v), pt(Q[0], v)], cost: gap + (hor ? 0 : 20), room: 0 }; }
+    const room = Math.max(0, gap / 2 - 14), m = (P[0] + Q[0]) / 2 + clamp(lane, -room, room);
+    return { pts: [pt(P[0], P[1]), pt(m, P[1]), pt(m, Q[1]), pt(Q[0], Q[1])], cost: gap + Math.abs(P[1] - Q[1]) + (hor ? 10 : 40), room };
   }
   if (sa === sb) {
-    const m = (sg > 0 ? Math.max(P[0], Q[0]) : Math.min(P[0], Q[0])) + sg * (24 + off + Math.abs(off));
-    return { pts: [pt(P[0], P[1]), pt(m, P[1]), pt(m, Q[1]), pt(Q[0], Q[1])], cost: Math.abs(m - P[0]) + Math.abs(m - Q[0]) + Math.abs(P[1] - Q[1]) + 140 };
+    const m = (sg > 0 ? Math.max(P[0], Q[0]) : Math.min(P[0], Q[0])) + sg * (24 + Math.abs(lane));
+    return { pts: [pt(P[0], P[1]), pt(m, P[1]), pt(m, Q[1]), pt(Q[0], Q[1])], cost: Math.abs(m - P[0]) + Math.abs(m - Q[0]) + Math.abs(P[1] - Q[1]) + 140, room: -1 };
   }
   const c = hor ? { x: q.x, y: p.y } : { x: p.x, y: q.y };
   if ((c.x - p.x) * da[0] + (c.y - p.y) * da[1] < 14 || (c.x - q.x) * db[0] + (c.y - q.y) * db[1] < 14) return null;
-  return { pts: [p, c, q], cost: Math.abs(p.x - q.x) + Math.abs(p.y - q.y) + 70 };
+  return { pts: [p, c, q], cost: Math.abs(p.x - q.x) + Math.abs(p.y - q.y) + 70, room: 0 };
 }
-function crossings(pts, rects) {
+function crossings(pts, rects, skipA, skipB) {
   let n = 0;
   for (let i = 1; i < pts.length; i++) {
     const a = pts[i - 1], b = pts[i], x1 = Math.min(a.x, b.x), x2 = Math.max(a.x, b.x), y1 = Math.min(a.y, b.y), y2 = Math.max(a.y, b.y);
-    for (const r of rects) if (x1 < r.x + r.w - 2 && x2 > r.x + 2 && y1 < r.y + r.h - 2 && y2 > r.y + 2) n++;
+    for (const r of rects) if (x1 < r.x + r.w - 2 && x2 > r.x + 2 && y1 < r.y + r.h - 2 && y2 > r.y + 2 && r !== skipA && r !== skipB) n++;
   }
   return n;
 }
-function bestRoute(a, b, off, lane, others) {
+// Чи проходить маршрут крізь власні блоки (вихідний і вхідний відрізки торкаються їх законно)
+const selfHits = (pts, a, b) => crossings(pts.slice(1), [a]) + crossings(pts.slice(0, -1), [b]);
+// Обхід для вручну вибраних сторін, які простий маршрут не з'єднує
+function detour(a, sa, b, sb, oa = 0, ob = 0) {
+  const p = portPoint(a, sa, oa), q = portPoint(b, sb, ob), k = 24, u = union([a, b]);
+  const stub = (c, side, o) => { // виступ від блока; коротший, якщо сусід впритул
+    const [dx, dy] = DIR[side], faces = dx ? c.y > o.y - 8 && c.y < o.y + o.h + 8 : c.x > o.x - 8 && c.x < o.x + o.w + 8;
+    const d = dx ? (dx > 0 ? o.x - c.x : c.x - o.x - o.w) : dy > 0 ? o.y - c.y : c.y - o.y - o.h, l = faces && d > 0 ? Math.min(k, d / 2) : k;
+    return { x: c.x + dx * l, y: c.y + dy * l };
+  };
+  const P = stub(p, sa, b), Q = stub(q, sb, a);
+  const ways = [[{ x: P.x, y: Q.y }], [{ x: Q.x, y: P.y }]];
+  for (const y of [u.y - k, u.y + u.h + k, (p.y + q.y) / 2]) ways.push([{ x: P.x, y }, { x: Q.x, y }]);
+  for (const x of [u.x - k, u.x + u.w + k, (p.x + q.x) / 2]) ways.push([{ x, y: P.y }, { x, y: Q.y }]);
+  let best = null;
+  for (const w of ways) {
+    const raw = [p, P, ...w, Q, q]; let turnBack = 0, cost = 0; const pts = [raw[0]];
+    for (let i = 1; i < raw.length; i++) {
+      const c = raw[i], l = pts[pts.length - 1]; if (Math.hypot(c.x - l.x, c.y - l.y) < 0.5) continue;
+      if (pts.length > 1) { // зайві точки на прямій прибираємо, розворот на місці забороняємо
+        const m = pts[pts.length - 2], cross = (l.x - m.x) * (c.y - l.y) - (l.y - m.y) * (c.x - l.x), dot = (l.x - m.x) * (c.x - l.x) + (l.y - m.y) * (c.y - l.y);
+        if (Math.abs(cross) < 0.5) { if (dot < 0) turnBack++; else pts.pop(); }
+      }
+      pts.push(c);
+    }
+    for (let i = 1; i < pts.length; i++) cost += Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y) + 15;
+    cost += 4000 * turnBack + 2000 * selfHits(pts, a, b);
+    if (!best || cost < best.cost) best = { pts, cost, room: 0 };
+  }
+  return best;
+}
+// Найкраща пара сторін; fa і fb: вибір користувача, якщо є
+function pickSides(a, b, fa, fb, others) {
   const cand = [];
-  for (const sa of SIDES) for (const sb of SIDES) {
-    const c = connectPorts(a, sa, b, sb, off, lane);
-    if (c) { c.cost += 2000 * crossings(c.pts, [a, b]); cand.push(c); }
+  for (const sa of fa ? [fa] : SIDES) for (const sb of fb ? [fb] : SIDES) {
+    let c = connectPorts(a, sa, b, sb);
+    if ((fa || fb) && (!c || selfHits(c.pts, a, b))) { c = detour(a, sa, b, sb); c.cost += 200; }
+    if (c) { c.sa = sa; c.sb = sb; c.cost += 2000 * selfHits(c.pts, a, b); cand.push(c); }
   }
   cand.sort((x, y) => x.cost - y.cost);
   let best = null, bc = Infinity;
   for (const c of cand) {
     if (c.cost >= bc) break;
-    const total = c.cost + 400 * crossings(c.pts, others);
+    const total = c.cost + 400 * crossings(c.pts, others, a, b);
     if (total < bc) { bc = total; best = c; }
   }
-  return best.pts;
+  return best;
 }
 const f1 = v => Math.round(v * 100) / 100;
 function roundedPath(pts, r = 6) {
@@ -528,28 +588,69 @@ function labelBox(e, pts, blocks = [], placed = []) {
   return best;
 }
 
-// Усі маршрути вкладки: Map edgeId -> { pts, d, label }
+// Усі маршрути вкладки: Map edgeId -> { pts, label }.
+// 1) пара сторін для кожної стрілки; 2) окреме місце на стороні для кожного кінця; 3) окремі доріжки для середніх відрізків
+const LANES = [0, 12, -12, 24, -24, 36, -36, 48, -48, 60, -60, 72, -72], PORT_GAP = 16;
 function routeAll(t) {
-  const rects = new Map(t.nodes.map(n => [n.id, rectOf(n)])), all = [...rects.values()];
-  const pairs = new Map(), outs = new Map(), sources = new Map();
-  for (const e of t.edges) {
-    const k = e.from < e.to ? e.from + '|' + e.to : e.to + '|' + e.from;
-    (pairs.get(k) || pairs.set(k, []).get(k)).push(e);
-    outs.set(e.from, (outs.get(e.from) || 0) + 1);
-    (sources.get(e.to) || sources.set(e.to, new Set()).get(e.to)).add(e.from);
+  const rects = new Map(t.nodes.map(n => [n.id, rectOf(n)])), all = [...rects.values()], ports = new Map(), pairs = new Map();
+  const plan = t.edges.map((e, i) => {
+    const a = rects.get(e.from), b = rects.get(e.to), c = pickSides(a, b, e.fromSide, e.toSide, all), p = { e, i, a, b, sa: c.sa, sb: c.sb, from: 0, to: 0, pair: e.from < e.to ? e.from + '|' + e.to : e.to + '|' + e.from };
+    const add = (id, side, end, o) => { const k = id + '|' + side, v = DIR[side][0] ? o.y + o.h / 2 : o.x + o.w / 2; if (!ports.has(k)) ports.set(k, []); ports.get(k).push({ p, end, v }); };
+    add(e.from, p.sa, 'from', b); add(e.to, p.sb, 'to', a);
+    if (!pairs.has(p.pair)) pairs.set(p.pair, []); pairs.get(p.pair).push(e);
+    return p;
+  });
+  const alone = new Set();
+  for (const list of ports.values()) {
+    if (list.length === 1) { alone.add(list[0].p.i + list[0].end); continue; }
+    list.sort((x, y) => x.v - y.v || x.p.i - y.p.i);
+    const { p, end } = list[0], r = end === 'from' ? p.a : p.b, len = DIR[end === 'from' ? p.sa : p.sb][0] ? r.h : r.w;
+    const wide = list.some(o => { const q = pairs.get(o.p.pair); return q.length > 1 && q.some(e => e.label); });
+    const gap = Math.min(wide ? 22 : PORT_GAP, len * 0.7 / (list.length - 1));
+    list.forEach((o, i) => { o.p[o.end] = (i - (list.length - 1) / 2) * gap; });
   }
-  const res = new Map();
-  for (const list of pairs.values()) {
-    const step = list.length > 1 && list.some(e => e.label) ? 22 : 14;
-    list.forEach((e, i) => {
-      const a = rects.get(e.from), b = rects.get(e.to);
-      // Окремі «доріжки» джерел, коли віяла перетинаються в одному каналі
-      const src = sources.get(e.to), busy = src.size > 1 && [...src].some(x => outs.get(x) > 1);
-      const lane = busy ? (((Math.round((a.y + a.h / 2) / 100) % 3) + 3) % 3 - 1) * 13 : 0;
-      const pts = bestRoute(a, b, (i - (list.length - 1) / 2) * step, lane, all.filter(r => r !== a && r !== b));
-      res.set(e.id, { pts, label: null });
-    });
+  for (const p of plan) { // самотній кінець підлаштовується під сусідній, щоб не було дрібної сходинки
+    const one = alone.has(p.i + 'from'), two = alone.has(p.i + 'to'), da = DIR[p.sa], db = DIR[p.sb];
+    if (one === two || da[0] !== -db[0] || da[1] !== -db[1]) continue;
+    const ax = da[0] ? 'y' : 'x', d = portPoint(p.a, p.sa, p.from)[ax] - portPoint(p.b, p.sb, p.to)[ax];
+    if (Math.abs(d) <= 24) { if (one) p.from -= d; else p.to += d; }
   }
+  // Розкладені відрізки лежать у смугах по 128 px, тож кожен порівнюється лише з близькими
+  const res = new Map(), H = new Map(), V = new Map(), band = v => Math.floor(v / 128);
+  const put = g => { const m = g.hor ? H : V, k = band(g.c); if (!m.has(k)) m.set(k, []); m.get(k).push(g); };
+  const cut = g => { const l = (g.hor ? H : V).get(band(g.c)); l.splice(l.indexOf(g), 1); };
+  const segs = pts => { const o = []; for (let i = 1; i < pts.length; i++) { const a = pts[i - 1], b = pts[i], hor = Math.abs(a.y - b.y) < 0.5; o.push(hor ? { hor, c: a.y, lo: Math.min(a.x, b.x), hi: Math.max(a.x, b.x) } : { hor, c: a.x, lo: Math.min(a.y, b.y), hi: Math.max(a.y, b.y) }); } return o; };
+  const clash = list => {
+    let v = 0;
+    for (const g of list) {
+      const same = g.hor ? H : V, other = g.hor ? V : H;
+      for (let k = band(g.c - 7), z = band(g.c + 7); k <= z; k++) for (const q of same.get(k) || []) if (Math.abs(q.c - g.c) < 7) { const l = Math.min(q.hi, g.hi) - Math.max(q.lo, g.lo); if (l > 1) v += 60 + l; }
+      for (let k = band(g.lo), z = band(g.hi); k <= z; k++) for (const q of other.get(k) || []) if (q.c > g.lo + 1 && q.c < g.hi - 1 && g.c > q.lo + 1 && g.c < q.hi - 1) v += 12;
+    }
+    return v;
+  };
+  const place = p => {
+    const fixed = p.e.fromSide || p.e.toSide; let best = null, score = Infinity;
+    for (const lane of LANES) {
+      let c = connectPorts(p.a, p.sa, p.b, p.sb, p.from, p.to, lane);
+      if (!c || (fixed && selfHits(c.pts, p.a, p.b))) c = detour(p.a, p.sa, p.b, p.sb, p.from, p.to);
+      if (lane && (c.room === -1 ? lane < 0 : Math.abs(lane) > c.room)) continue;
+      const list = segs(c.pts), near = clash(list); if (near + Math.abs(lane) * 0.3 >= score) continue;
+      const bump = near + 400 * crossings(c.pts, all, p.a, p.b), v = Math.abs(lane) * 0.3 + bump;
+      if (v < score) { score = v; best = { pts: c.pts, list, bump }; }
+      if (!c.room || !bump) break; // нема куди зсувати або вже ідеально
+    }
+    best.list.forEach(put);
+    p.route = best;
+  };
+  const span = p => Math.abs(p.a.x - p.b.x) + Math.abs(p.a.y - p.b.y);
+  const order = plan.slice().sort((x, y) => span(x) - span(y) || x.i - y.i); // короткі першими: у них менше вибору
+  order.forEach(place);
+  for (const p of order) { // друга спроба для конфліктів, коли всі сусіди вже на місцях
+    p.route.list.forEach(cut);
+    if (p.route.bump >= 400 || clash(p.route.list)) place(p); else p.route.list.forEach(put);
+  }
+  for (const p of plan) res.set(p.e.id, { pts: p.route.pts, label: null });
   const placed = [];
   for (const e of t.edges) if (e.label) { const r = res.get(e.id); r.label = labelBox(e, r.pts, all, placed); placed.push(r.label); }
   return res;
@@ -568,6 +669,19 @@ function badgePos(n) {
   return n.kind === 'decision' ? { x: z.w / 4 - 9, y: z.h / 4 - 9 } : { x: 10, y: n.kind === 'database' ? -6 : -9 };
 }
 
+// Найближче вільне місце для незалежного блока; рамки груп теж зайняті, щоб блок не здавався їхнім учасником
+function nearestFree(r, skip) {
+  const t = tab(), map = new Map(t.nodes.map(n => [n.id, n]));
+  const list = t.nodes.filter(n => n.id !== skip).map(n => ({ r: rectOf(n), m: GAP_Y - 1 })).concat(t.groups.map(g => ({ r: groupRect(g, map), m: 15 })));
+  const free = q => !list.some(o => overlap(q, o.r, Math.min(o.m, 24), o.m));
+  if (free(r)) return r;
+  const step = 20;
+  for (let k = 1, best = null, bd = Infinity; ; k++) {
+    if (best && k * step >= bd) return best;
+    const tryAt = (i, j) => { const d = Math.hypot(i, j) * step; if (d >= bd - 0.01) return; const q = { ...r, x: r.x + i * step, y: r.y + j * step }; if (free(q)) { bd = d; best = q; } };
+    for (let i = 0; i <= k; i++) { for (const q of i ? [i, -i] : [0]) { tryAt(q, k); tryAt(k, q); tryAt(-k, q); tryAt(q, -k); } }
+  }
+}
 // Найближче вільне місце в тому ж стовпці
 function freeSpot(r, skip, step = 1) {
   const list = tab().nodes.filter(n => n.id !== skip).map(rectOf);
@@ -644,7 +758,7 @@ liveWorld.append(layer.over = s('g'));
 scene.append(world); live.append(liveWorld);
 let drawn = { tab: null, nodes: new Map(), edges: new Map(), labels: new Map(), groups: new Map() };
 let routes = new Map();
-let hoverId = null, flashId = null, guides = [], marquee = null, tempPath = '', aimId = null;
+let hoverId = null, hoverEdge = null, flashId = null, guides = [], marquee = null, tempPath = '', aimId = null;
 let cam = { x: 0, y: 0, zoom: 1 }; // показана камера; tab().view: цільова
 let camAnim = 0;
 
@@ -677,15 +791,15 @@ function flush() {
     for (const k of ['nodes', 'edges', 'labels', 'groups']) drawn[k].clear();
     for (const k in layer) layer[k].replaceChildren();
     for (const k in lifted) lifted[k].replaceChildren();
-    drawn.tab = t.id; hoverId = null;
+    drawn.tab = t.id; hoverId = hoverEdge = null;
   }
   const map = new Map(t.nodes.map(n => [n.id, n]));
   sync(drawn.nodes, layer.nodes, t.nodes, n => n.kind + n.status + n.label, n => buildNode(n));
-  const one = x.nodes.size === 1 && !x.edges.size;
+  const one = x.nodes.size === 1 && !x.edges.size, hot = hotEdge(t, x);
   for (const n of t.nodes) {
     const o = drawn.nodes.get(n.id), pos = `translate(${f1(n.x)} ${f1(n.y)})`;
     if (o.pos !== pos) { o.pos = pos; o.el.setAttribute('transform', pos); }
-    setCls(o, (x.nodes.has(n.id) ? one ? ' sel one' : ' sel' : '') + (aimId === n.id ? ' aim' : '') + (editor && editor.id === n.id ? ' editing' : ''));
+    setCls(o, (x.nodes.has(n.id) ? one ? ' sel one' : ' sel' : '') + (aimId === n.id ? ' aim' : '') + (hot && (hot.from === n.id || hot.to === n.id) ? ' end' : '') + (editor && editor.id === n.id ? ' editing' : ''));
   }
   routes = routeAll(t);
   const ek = e => { const r = routes.get(e.id); return e.kind + '|' + r.pts.map(p => f1(p.x) + ',' + f1(p.y)).join(' '); };
@@ -695,7 +809,7 @@ function flush() {
   const gr = new Map(t.groups.map(g => [g.id, groupRect(g, map)]));
   sync(drawn.groups, layer.groups, t.groups, g => { const r = gr.get(g.id); return [r.x, r.y, r.w, r.h, g.label].join('|'); }, g => buildGroup(g, gr.get(g.id)));
   for (const [id, o] of drawn.groups) setCls(o, (x.group === id ? ' sel' : '') + (editor && editor.id === id ? ' editing' : ''));
-  drawOverlay(t, x, map);
+  drawOverlay(t, x, map, hot);
   drawCamera();
   updateChrome();
 }
@@ -716,23 +830,35 @@ function dropLifted() { // повертає елементи на місце, з
   }
 }
 
+// Стрілка, шлях якої зараз показуємо цілком: під курсором або єдина вибрана
+function hotEdge(t, x) {
+  if (editor || gesture || linking) return null;
+  const id = hoverEdge || (x.edges.size === 1 && !x.nodes.size ? [...x.edges][0] : null);
+  return id ? edgeById(id, t) || null : null;
+}
 let overKey = '';
-function drawOverlay(t, x, map) {
+function drawOverlay(t, x, map, hot) {
   const portIds = new Set();
   if (!editor && !linking && !(gesture && gesture.moved)) {
     if (hoverId && map.has(hoverId)) portIds.add(hoverId);
     if (x.nodes.size === 1 && !x.edges.size) portIds.add([...x.nodes][0]);
   }
+  if (gesture && gesture.moved && (gesture.type === 'link' || gesture.type === 'end') && aimId) portIds.add(aimId); // порти цілі: куди кинути, щоб зафіксувати сторону
   const selEdge = !editor && !gesture && x.edges.size === 1 && !x.nodes.size ? routes.get([...x.edges][0]) : null;
-  const key = JSON.stringify([[...portIds].map(i => [i, rectOf(map.get(i))]), selEdge && selEdge.pts, guides, marquee, tempPath, cam.zoom, [...x.edges]]);
+  const key = JSON.stringify([[...portIds].map(i => [i, rectOf(map.get(i))]), selEdge && selEdge.pts, guides, marquee, tempPath, cam.zoom, [...x.edges], hot && [hot.id, hot.kind, routes.get(hot.id).pts], gesture && gesture.side]);
   if (key === overKey && layer.over.childNodes.length) return;
   overKey = key;
   const k = 1 / clamp(cam.zoom, 0.6, 1.6), px = 1 / cam.zoom, out = [];
+  if (hot) { // поверх блоків: увесь шлях, обидва кінці й напрямок
+    const p = routes.get(hot.id).pts, n = p.length, big = (a, b) => { const l = Math.hypot(b.x - a.x, b.y - a.y) || 1, ux = (b.x - a.x) / l, uy = (b.y - a.y) / l; return `M${f1(b.x)} ${f1(b.y)}L${f1(b.x - ux * 13 - uy * 6.5)} ${f1(b.y - uy * 13 + ux * 6.5)}L${f1(b.x - ux * 13 + uy * 6.5)} ${f1(b.y - uy * 13 - ux * 6.5)}Z`; };
+    out.push(s('g', { class: 'hot', 'data-hot': hot.id }, s('path', { class: 'hl', d: roundedPath(trimEnd(p, 8)) }), s('path', { class: 'hh', d: big(p[n - 2], p[n - 1]) }),
+      hot.kind === 'both' ? s('path', { class: 'hh', d: big(p[1], p[0]) }) : s('circle', { class: 'hh', cx: p[0].x, cy: p[0].y, r: 4.5 })));
+  }
   for (const id of portIds) {
     const r = rectOf(map.get(id));
     for (const side of SIDES) {
       const p = portPoint(r, side);
-      out.push(s('g', {}, s('circle', { class: 'ph', 'data-port': side, 'data-of': id, cx: p.x, cy: p.y, r: 11 * k }), s('circle', { class: 'port', cx: p.x, cy: p.y, r: 4.5 * k })));
+      out.push(s('g', {}, s('circle', { class: 'ph', 'data-port': side, 'data-of': id, cx: p.x, cy: p.y, r: 11 * k }), s('circle', { class: 'port' + (gesture && gesture.side === side && aimId === id ? ' on' : ''), cx: p.x, cy: p.y, r: 4.5 * k })));
     }
   }
   if (selEdge) {
@@ -810,6 +936,7 @@ function reveal(r) {
 // а з першим символом стає редактором підпису (фокус не рухається, тож IME не рветься).
 const ed = $('ed');
 let editor = null; // { mode, id, isNew, anchor }
+let composing = false; // триває складання символу (IME)
 
 const cleanLabel = v => v.replace(/\r\n?/g, '\n').replace(/^\s*\n/, '').trim();
 function focusCanvas() { if (document.activeElement !== ed) ed.focus({ preventScroll: true }); }
@@ -841,6 +968,7 @@ function onEditorInput() {
 // Повертає id об'єкта, якщо він лишився з непорожнім текстом
 function closeEditor(commit) {
   if (!editor) return null;
+  if (composing) { ed.blur(); composing = false; } // браузер завершує складання, і текст потрапляє саме в цей редактор
   const { mode, id, isNew, anchor } = editor, text = cleanLabel(ed.value);
   editor = null; ed.value = ''; ed.className = 'idle'; ed.removeAttribute('style');
   let ok = null;
@@ -891,19 +1019,17 @@ function finishInput() {
   if (a && a.closest && a.closest('.tab') && a.tagName === 'INPUT') a.blur();
 }
 
-ed.addEventListener('compositionstart', () => { if (!editor && !tab().nodes.length) startFirstNode(); });
-ed.addEventListener('compositionend', () => { if (!editor) ed.value = ''; });
-ed.addEventListener('beforeinput', e => { if (!editor && tab().nodes.length && e.cancelable) e.preventDefault(); });
+// Без виділення друк починає новий незалежний блок, з виділенням літери є командами
+const canStartTyping = () => !editor && !gesture && !statusPending && nothingSelected();
+ed.addEventListener('compositionstart', () => { composing = true; if (canStartTyping()) startTypedNode(); });
+ed.addEventListener('compositionend', () => { composing = false; if (!editor) ed.value = ''; });
+ed.addEventListener('beforeinput', e => { if (!editor && !canStartTyping() && e.cancelable) e.preventDefault(); });
 ed.addEventListener('input', () => {
   if (editor) return onEditorInput();
-  if (tab().nodes.length || !ed.value.trim()) { ed.value = ''; return; }
-  startFirstNode(); onEditorInput();
+  if (!canStartTyping() || !ed.value.trim()) { ed.value = ''; return; }
+  startTypedNode(); onEditorInput();
 });
-function startFirstNode() {
-  txnBegin();
-  const b = view.getBoundingClientRect(), c = toWorld(b.left + b.width / 2, b.top + b.height / 2);
-  newNodeAt(c, 'process', true);
-}
+function startTypedNode() { if (linking) stopLinking(); newNodeAt(viewCentre(), 'process', true, true); }
 
 // ---- 06-commands.js ----
 // Реєстр команд: єдина точка для клавіатури, панелі та меню
@@ -911,6 +1037,7 @@ let clip = null; // { parts, text, tabId, count }
 
 function select(nodes = [], edges = [], group = null) { rt().sel = { nodes: new Set(nodes), edges: new Set(edges), group }; }
 const selNodes = () => { const x = rt().sel; return x.group ? groupById(x.group).members.slice() : [...x.nodes]; };
+const nothingSelected = () => { const x = rt().sel; return !x.nodes.size && !x.edges.size && !x.group; };
 const oneNode = () => { const x = rt().sel; return x.nodes.size === 1 && !x.edges.size ? [...x.nodes][0] : null; };
 const selEdges = () => [...rt().sel.edges];
 
@@ -918,19 +1045,22 @@ function flashEdge(id) {
   flashId = id; flush(); toast('These blocks are already connected this way');
   setTimeout(() => { if (flashId === id) { flashId = null; flush(); } }, 900);
 }
-function newNodeAt(center, kind, keepValue) {
+// roam: автоматичне місце, блок сам відсувається від сусідів, коли росте; без roam центр обрав користувач
+function newNodeAt(center, kind, keepValue, roam) {
   if (!txn) txnBegin();
   const n = { id: uid('n'), kind, label: '', x: 0, y: 0, status: 0 };
   tab().nodes.push(n); select([n.id]);
-  const anchor = m => { const z = sizeOf(m); m.x = snap8(center.x - z.w / 2); m.y = snap8(center.y - z.h / 2); };
+  const anchor = m => {
+    const z = sizeOf(m); let r = { x: snap8(center.x - z.w / 2), y: snap8(center.y - z.h / 2), w: z.w, h: z.h };
+    if (roam) { const q = nearestFree(r, m.id); if (q !== r) { r = q; center = { x: r.x + z.w / 2, y: r.y + z.h / 2 }; } }
+    m.x = r.x; m.y = r.y;
+  };
   anchor(n); openEditor('node', n.id, { isNew: true, anchor, keepValue });
 }
 function addBlock(kind = 'process') {
-  finishInput();
-  const b = view.getBoundingClientRect(), c = toWorld(b.left + b.width / 2, b.top + b.height / 2);
-  const r = freeSpot({ x: c.x - 80, y: c.y - 30, w: 160, h: 60 });
-  newNodeAt({ x: r.x + 80, y: r.y + 30 }, kind);
+  finishInput(); newNodeAt(viewCentre(), kind, false, true);
 }
+const viewCentre = () => { const v = tab().view, { w, h: hh } = stageSize(); return { x: (w / 2 - v.x) / v.zoom, y: (hh / 2 - v.y) / v.zoom }; };
 function addLinked(refId, dir, links, anchorPoint) {
   finishInput(); txnBegin();
   const t = tab(), n = { id: uid('n'), kind: 'process', label: '', x: 0, y: 0, status: 0 };
@@ -950,9 +1080,12 @@ function addSibling(id) {
   else if (!inn.length && out.length === 1 && nodeById(out[0].to).x > cx(me)) links = n => [[n, out[0].to]];
   addLinked(id, 'below', links);
 }
-function connect(from, to) {
+function setSide(e, end, side) { if (side) e[end + 'Side'] = side; else delete e[end + 'Side']; }
+function reverseEdge(e) { const a = e.fromSide, b = e.toSide;[e.from, e.to] = [e.to, e.from]; setSide(e, 'from', b); setSide(e, 'to', a); }
+function connect(from, to, fromSide, toSide) {
   if (from === to) { toast('A block cannot connect to itself'); return false; }
   const e = { id: uid('e'), from, to, kind: 'arrow', label: '' }, dup = findDuplicate(tab(), e);
+  setSide(e, 'from', fromSide); setSide(e, 'to', toSide);
   if (dup) { flashEdge(dup.id); return false; }
   return mutate(t => { t.edges.push(e); });
 }
@@ -976,7 +1109,7 @@ function takeClip() {
   return clip.text;
 }
 // Копіювання через меню асинхронне: поки системний буфер не підтверджено, Ctrl+V бере внутрішній
-function shareClip(text) { const c = clip; c.unsynced = true; copyText(text).then(ok => { if (ok) c.unsynced = false; }); }
+function shareClip(text) { const c = clip; c.unsynced = true; copyText(text).then(ok => { if (ok && clip === c) c.unsynced = false; }); }
 function pasteClip(at) {
   if (!clip) return;
   const p = cloneParts(clip.parts), b = union(p.nodes.map(rectOf)); clip.count++;
@@ -1032,8 +1165,24 @@ function neighbour(fromId, dx, dy) {
   return best;
 }
 function navigate(dx, dy) {
-  const id = neighbour(selNodes().pop(), dx, dy);
+  const es = selEdges(); let id;
+  if (es.length === 1 && !selNodes().length) { // від вибраної стрілки до того її кінця, що лежить у напрямку клавіші
+    const e = edgeById(es[0]), a = rectOf(nodeById(e.from)), b = rectOf(nodeById(e.to));
+    id = (b.x + b.w / 2 - a.x - a.w / 2) * dx + (b.y + b.h / 2 - a.y - a.h / 2) * dy >= 0 ? e.to : e.from;
+  } else id = neighbour(selNodes().pop(), dx, dy);
   if (id) { select([id]); flush(); reveal(rectOf(nodeById(id))); }
+}
+// Перебір стрілок з клавіатури: спершу стрілки вибраного блока, далі по колу
+let edgeAnchor = null;
+function cycleEdges() {
+  const cur = selEdges(), node = oneNode();
+  if (node) edgeAnchor = node;
+  const e = cur.length === 1 && edgeById(cur[0]);
+  if (!node && !(e && (e.from === edgeAnchor || e.to === edgeAnchor))) edgeAnchor = e ? e.from : null;
+  const list = tab().edges.filter(q => q.from === edgeAnchor || q.to === edgeAnchor);
+  if (!list.length) return toast('This block has no arrows');
+  const next = list[(list.findIndex(q => e && q.id === e.id) + 1) % list.length]; select([], [next.id]); flush();
+  reveal(union([rectOf(nodeById(next.from)), rectOf(nodeById(next.to))]));
 }
 function setKind(kind) { const ids = new Set(selNodes()); mutate(t => { for (const n of t.nodes) if (ids.has(n.id) && n.kind !== kind) { const a = rectOf(n); n.kind = kind; const b = sizeOf(n); n.x = f1(n.x + (a.w - b.w) / 2); n.y = f1(n.y + (a.h - b.h) / 2); } }); }
 function setStatus(v) { const ids = new Set(selNodes()); mutate(t => { for (const n of t.nodes) if (ids.has(n.id)) n.status = v; }); }
@@ -1058,7 +1207,7 @@ function aimLink(dx, dy) {
   const id = neighbour(aimId || linking.from, dx, dy); if (!id || id === linking.from) return;
   aimId = id; tempPath = previewPath(linking.from, rectOf(nodeById(id))); flush(); reveal(rectOf(nodeById(id)));
 }
-function previewPath(fromId, target) { return roundedPath(bestRoute(rectOf(nodeById(fromId)), target, 0, 0, [])); }
+function previewPath(fromId, target, fromSide, toSide) { return roundedPath(pickSides(rectOf(nodeById(fromId)), target, fromSide, toSide, []).pts); }
 
 const hasNodes = () => selNodes().length > 0;
 const CMD = {
@@ -1068,9 +1217,10 @@ const CMD = {
   sibling: { name: 'Add sibling', key: 'Enter', on: oneNode, run: () => addSibling(oneNode()) },
   edit: { name: 'Edit label', key: 'F2', on: () => oneNode() || rt().sel.group || (selEdges().length === 1 && !rt().sel.nodes.size), run: () => {
     const x = rt().sel; if (x.group) openEditor('group', x.group); else if (oneNode()) openEditor('node', oneNode()); else openEditor('edge', selEdges()[0]); } },
+  arrows: { name: 'Select arrow', key: 'A', on: () => oneNode() || selEdges().length === 1, run: cycleEdges },
   connect: { name: 'Connect', key: 'C', run: startLinking },
   status: { name: 'Status', key: 'S', on: hasNodes, run: () => askStatus(true) },
-  reverse: { name: 'Reverse', key: 'R', on: () => selEdges().length, run: () => changeEdges(selEdges(), e => { [e.from, e.to] = [e.to, e.from]; }) },
+  reverse: { name: 'Reverse', key: 'R', on: () => selEdges().length, run: () => changeEdges(selEdges(), reverseEdge) },
   line: { name: 'Line type', key: 'L', on: () => selEdges().length, run: () => changeEdges(selEdges(), e => { e.kind = EDGE_KINDS[(EDGE_KINDS.indexOf(e.kind) + 1) % 3]; }) },
   all: { name: 'Select all', key: 'Ctrl+A', on: () => tab().nodes.length, run: () => { select(tab().nodes.map(n => n.id)); flush(); } },
   duplicate: { name: 'Duplicate', key: 'D', on: hasNodes, run: () => insertParts(cloneParts(tab(), new Set(selNodes())), 32, 32) },
@@ -1089,14 +1239,18 @@ const CMD = {
   tabNew: { name: 'New tab', key: 'Alt+N', run: () => createTab() },
   tabPrev: { name: 'Previous tab', key: 'Alt+[', run: () => stepTab(-1) },
   tabNext: { name: 'Next tab', key: 'Alt+]', run: () => stepTab(1) },
+  tabMenu: { name: 'Tabs', key: 'Alt+M', run: () => openTabsMenu() },
+  tabReopen: { name: 'Reopen closed tab', on: () => closedTabs.length, run: () => reopenTab() },
   export: { name: 'Export menu', key: 'E', run: () => openExportMenu() },
   help: { name: 'Keyboard shortcuts', key: '?', run: () => helpDialog() }
 };
 function cutNodes() { const ids = new Set(selNodes()); mutate(t => { t.nodes = t.nodes.filter(n => !ids.has(n.id)); }); }
 function run(id, arg) { const c = CMD[id]; if (c.on && !c.on()) return false; c.run(arg); return true; }
 
-const PLAIN = { KeyC: 'connect', KeyS: 'status', KeyR: 'reverse', KeyL: 'line', KeyD: 'duplicate', KeyG: 'group', KeyF: 'fit', KeyE: 'export', Digit0: 'zoom100', Numpad0: 'zoom100', Equal: 'zoomIn', NumpadAdd: 'zoomIn', Minus: 'zoomOut', NumpadSubtract: 'zoomOut' };
-const CTRL = { KeyA: 'all', KeyZ: 'undo', KeyY: 'redo' }, ALT = { KeyN: 'tabNew', BracketLeft: 'tabPrev', BracketRight: 'tabNext' };
+const PLAIN = { KeyA: 'arrows', KeyC: 'connect', KeyS: 'status', KeyR: 'reverse', KeyL: 'line', KeyD: 'duplicate', KeyG: 'group', KeyF: 'fit', KeyE: 'export', Digit0: 'zoom100', Numpad0: 'zoom100', Equal: 'zoomIn', NumpadAdd: 'zoomIn', Minus: 'zoomOut', NumpadSubtract: 'zoomOut' };
+const CTRL = { KeyA: 'all', KeyZ: 'undo', KeyY: 'redo' }, ALT = { KeyN: 'tabNew', BracketLeft: 'tabPrev', BracketRight: 'tabNext', KeyM: 'tabMenu' };
+const TAB_KEYS = new Set(Object.values(ALT));
+const tabCommand = e => { const id = e.altKey && commandFor(e); return TAB_KEYS.has(id) ? id : null; }; // діють і під час введення тексту
 function commandFor(e) {
   const altGr = e.getModifierState('AltGraph') || (e.ctrlKey && e.altKey);
   if (altGr || e.metaKey) return null;
@@ -1115,19 +1269,21 @@ function commandFor(e) {
 // ---- 07-ui.js ----
 // Меню, діалоги, панелі, вкладки
 let menuEl = null;
-function closeMenu(refocus = true) { if (menuEl) { menuEl.remove(); menuEl = null; if (refocus) focusCanvas(); } }
-// items: null (роздільник) | { name, key, code, run, off, danger, check }, де code: клавіша всередині меню | { title, row: [{ icon|text, tip, on, run }] }
+let menuBack = null; // звідки відкрили меню: Esc повертає фокус туди
+function closeMenu(refocus = true, back) { if (menuEl) { menuEl.remove(); menuEl = null; if (back && menuBack && menuBack.isConnected && menuBack !== document.body) menuBack.focus({ preventScroll: true }); else if (refocus) focusCanvas(); } }
+// items: null (роздільник) | { name, key, code, run, off, danger, check }, де code: клавіша всередині меню | { head } | { title, row: [{ icon|text, tip, on, run }] }
 function openMenu(items, x, y, alignRight) {
-  finishInput(); closeMenu(false); askStatus(false);
+  finishInput(); if (!menuEl) menuBack = document.activeElement; closeMenu(false); askStatus(false);
   const act = f => () => { closeMenu(); f(); };
   const m = h('div', { class: 'menu', role: 'menu', tabindex: -1 });
   for (const it of items) {
     if (!it) m.append(h('hr'));
+    else if (it.head) m.append(h('div', { class: 'rt', text: it.head }));
     else if (it.row) m.append(h('div', { class: 'rt', text: it.title }), h('div', { class: 'row' }, ...it.row.map(b => {
       const e = h('button', { class: b.on ? 'on' : '', role: 'menuitem', title: b.tip, 'aria-label': b.tip, onclick: act(b.run) }, b.icon && icon(b.icon));
       if (b.text) { e.textContent = b.text; if (b.color) e.style.color = b.color; } return e;
     })));
-    else m.append(h('button', { class: 'mi' + (it.danger ? ' danger' : ''), role: 'menuitem', disabled: !!it.off, 'data-code': it.code, onclick: act(it.run) }, h('span', { text: (it.check ? '✓ ' : '') + it.name }), it.key && h('kbd', { text: it.key })));
+    else m.append(h('button', { class: 'mi' + (it.danger ? ' danger' : ''), role: 'menuitem', disabled: !!it.off, 'data-code': it.code, title: it.tip, onclick: act(it.run) }, h('span', { text: (it.check ? '✓ ' : '') + it.name }), it.key && h('kbd', { text: it.key })));
   }
   m.addEventListener('contextmenu', e => e.preventDefault());
   document.body.append(m); menuEl = m;
@@ -1136,11 +1292,11 @@ function openMenu(items, x, y, alignRight) {
   m.focus();
 }
 function menuKey(e) {
-  if (e.key === 'Escape' || e.key === 'Tab') { e.preventDefault(); return closeMenu(); }
+  if (e.key === 'Escape' || e.key === 'Tab') { e.preventDefault(); return closeMenu(true, true); }
   const step = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key];
-  if (step) {
+  if (step || e.key === 'Home' || e.key === 'End') {
     e.preventDefault(); const b = [...menuEl.querySelectorAll('button:not(:disabled)')], i = b.indexOf(document.activeElement);
-    if (b.length) b[i < 0 ? (step > 0 ? 0 : b.length - 1) : (i + step + b.length) % b.length].focus();
+    if (b.length) b[e.key === 'Home' ? 0 : e.key === 'End' ? b.length - 1 : i < 0 ? (step > 0 ? 0 : b.length - 1) : (i + step + b.length) % b.length].focus();
   } else if (e.key !== 'Enter' && e.key !== ' ') {
     e.preventDefault(); if (e.ctrlKey || e.altKey || e.metaKey || e.shiftKey || e.repeat) return;
     const b = [...menuEl.querySelectorAll('[data-code]:not(:disabled)')].find(q => q.dataset.code === e.code); if (b) b.click();
@@ -1155,21 +1311,26 @@ function nodeMenu(x, y) {
   openMenu([item('edit'), item('next'), item('prev'), item('sibling'), item('connect', { off: !oneNode() }), null,
     shapeRow('Shape · 1–5', setKind, same('kind')),
     { title: 'Status · S, 0–5', row: STATUS.map((q, i) => ({ text: q.mark || '○', color: q.color, tip: q.name, on: same('status') === i, run: () => setStatus(i) })) }, null,
-    item('copy'), item('cut'), item('duplicate'), null, item('group'), item('ungroup'), item('del', { danger: true })], x, y);
+    item('copy'), item('cut'), item('duplicate'), null, item('group'), item('ungroup'), item('del', { danger: true }), null, tabsItem()], x, y);
 }
 function edgeMenu(id, x, y) {
   const e = edgeById(id), names = { arrow: 'Arrow', both: 'Both ways', dashed: 'Dashed' };
-  openMenu([item('edit'), { title: 'Line type · L', row: EDGE_KINDS.map(k => ({ icon: k, tip: names[k], on: e.kind === k, run: () => changeEdges([id], q => { q.kind = k; }) })) }, item('reverse'), null, item('del', { danger: true })], x, y);
+  const sideRow = (title, end) => ({ title, row: [['', 'Auto', 'Automatic side'], ['l', '←', 'Left side'], ['r', '→', 'Right side'], ['t', '↑', 'Top side'], ['b', '↓', 'Bottom side']].map(([side, text, tip]) =>
+    ({ text, tip: `${title}: ${tip}`, on: (e[end + 'Side'] || '') === side, run: () => changeEdges([id], q => { setSide(q, end, side); }) })) });
+  openMenu([item('edit'), { title: 'Line type · L', row: EDGE_KINDS.map(k => ({ icon: k, tip: names[k], on: e.kind === k, run: () => changeEdges([id], q => { q.kind = k; }) })) }, item('reverse'),
+    sideRow('From side', 'from'), sideRow('To side', 'to'), null, item('del', { danger: true }), null, tabsItem()], x, y);
 }
 function groupMenu(id, x, y) {
   openMenu([item('edit', { name: 'Rename' }), { name: 'Select members', run: () => { select(groupById(id).members); flush(); } }, item('duplicate'), item('ungroup'), null,
-    { name: 'Delete with contents…', danger: true, run: () => deleteGroupWithContents(id) }], x, y);
+    { name: 'Delete with contents…', danger: true, run: () => deleteGroupWithContents(id) }, null, tabsItem()], x, y);
 }
+const tabsItem = () => item('tabMenu', { name: 'Tabs…', key: 'T', code: 'KeyT' });
 const exportRow = () => ({ title: 'Export', row: [['SVG', exportSvg], ['PNG', exportPng], ['Mermaid', exportMermaid]].map(([text, f]) => ({ text, tip: 'Export ' + text, run: f })) });
 const toggle = (key, name) => ({ name, check: doc.settings[key], run: () => { doc.settings[key] = !doc.settings[key]; dirty(); flush(); } });
 function canvasMenu(x, y) {
   const at = toWorld(x, y);
-  openMenu([shapeRow('Add block', k => newNodeAt(at, k)), null, item('paste', { run: () => run('paste', at) }), item('all'), item('fit'), null, toggle('grid', 'Show grid'), toggle('snap', 'Snap'), null, exportRow()], x, y);
+  openMenu([shapeRow('Add block', k => newNodeAt(at, k)), null, item('paste', { run: () => run('paste', at) }), item('all'), item('fit', { key: 'F', code: 'KeyF' }),
+    { title: 'Zoom', row: [['-', 'zoomOut'], ['100%', 'zoom100'], ['+', 'zoomIn']].map(([text, id]) => ({ text, tip: CMD[id].name, run: () => run(id) })) }, null, toggle('grid', 'Show grid'), toggle('snap', 'Snap'), null, exportRow(), item('export', { name: 'Export menu…', key: 'E', code: 'KeyE' }), tabsItem(), ...noticeItems()], x, y);
 }
 
 const dlg = $('dlg');
@@ -1189,11 +1350,11 @@ function showDialog(build) {
 const confirmDialog = (title, text, ok) => showDialog(close => [h('h2', { text: title }), h('p', { text }), h('div', { class: 'acts' },
   h('button', { text: 'Cancel', 'data-focus': true, onclick: () => close(false) }), h('button', { class: 'danger', text: ok, onclick: () => close(true) }))]);
 function helpDialog() {
-  const extra = [['Type', 'First block on an empty canvas'], ['Shift+Enter', 'New line in a label'], ['Ctrl+Enter', 'Finish label'], ['1–5', 'Process, Terminal, Decision, Database, Note'], ['S then 0–5', 'Set status'],
+  const extra = [['Type', 'New block, when nothing is selected'], ['Letters', 'Commands, when something is selected'], ['Shift+F10', 'Menu: Fit, Export, Tabs without a mouse'], ['Shift+Enter', 'New line in a label'], ['Ctrl+Enter', 'Finish label'], ['1–5', 'Process, Terminal, Decision, Database, Note'], ['S then 0–5', 'Set status'],
     ['Arrows', 'Move between blocks'], ['Shift+Arrows', 'Move selection 8 px'], ['Space+drag', 'Pan (or middle button)'], ['Wheel', 'Zoom; two fingers pan, pinch zooms'], ['Alt+drag', 'Move without snap'], ['Esc', 'Cancel or clear selection'],
-    ['E then C', 'Copy Mermaid for Obsidian, GitHub, Linear'], ['Export menu', 'Copy raw Mermaid for mermaid.live, Notion'], ['File menu', 'Save diagram or all tabs, import project']];
-  const list = Object.values(CMD).filter(c => c !== CMD.status).map(c => [c.key, c.name]).concat(extra);
-  showDialog(close => [h('h2', { text: 'Keyboard shortcuts' }), h('div', { class: 'keys' }, ...list.map(([k, v]) => h('div', {}, h('span', { text: v }), h('kbd', { text: k })))),
+    ['E then S, P, M', 'Export SVG, PNG, Mermaid'], ['E then C', 'Copy Mermaid (Markdown)']];
+  const list = Object.values(CMD).filter(c => c !== CMD.status && c.key).map(c => [c.key, c.name]).concat(extra);
+  showDialog(close => [h('h2', { text: 'Keyboard shortcuts' }, h('small', { id: 'version', text: 'Napkin ' + VERSION })), h('div', { class: 'keys' }, ...list.map(([k, v]) => h('div', {}, h('span', { text: v }), h('kbd', { text: k })))),
     h('div', { class: 'acts' }, h('a', { class: 'credit', href: $('credit').href, target: '_blank', rel: 'noopener noreferrer', text: 'Made by Pashlikson' }), h('button', { class: 'go', text: 'Close', 'data-focus': true, onclick: () => close(true) }))]);
 }
 
@@ -1210,14 +1371,15 @@ function buildToolbar() {
     b('undo', 'undo', 'Undo · Ctrl+Z', () => run('undo')), b('redo', 'redo', 'Redo · Ctrl+Y', () => run('redo')));
   const z = (text, tip, id) => h('button', { text, 'data-tip': tip, 'data-tip-r': true, 'aria-label': tip, onclick: () => run(id) });
   const pct = z('100%', 'Zoom to 100% · 0', 'zoom100'); pct.id = 'zoomPct';
-  $('zoom').append(z('-', 'Zoom out · -', 'zoomOut'), pct, z('+', 'Zoom in · +', 'zoomIn'), z('Fit', 'Fit all · F', 'fit'));
+  $('zoom').append(z('-', 'Zoom out · -', 'zoomOut'), pct, z('+', 'Zoom in · +', 'zoomIn'), z('Fit', 'Fit all · F with a selection', 'fit'));
   $('credit').addEventListener('mousedown', e => e.preventDefault()); // клік відкриває посилання, але фокус лишається на полотні
   $('newTab').onclick = () => createTab();
+  $('tabMenu').onclick = () => openTabsMenu();
   $('helpBtn').onclick = helpDialog;
   $('backupBtn').onclick = backup;
   $('fileBtn').onclick = () => {
     const r = $('fileBtn').getBoundingClientRect();
-    openMenu([item('tabNew'), null, { name: 'Save diagram', key: tab().nodes.length ? '.napkin.json' : 'canvas is empty', off: !tab().nodes.length, run: saveDiagram },
+    openMenu([item('tabNew'), item('tabReopen'), null, { name: 'Save diagram', key: tab().nodes.length ? '.napkin.json' : 'canvas is empty', off: !tab().nodes.length, run: saveDiagram },
       { name: 'Save all tabs', key: 'workspace backup', run: backup }, { name: 'Import project…', key: '.napkin.json', run: () => $('file').click() }, null, toggle('grid', 'Show grid'), toggle('snap', 'Snap'), null, { name: 'Clear local data…', danger: true, run: clearLocal }], r.right, r.bottom + 6, true);
   };
   $('exportBtn').onclick = openExportMenu;
@@ -1226,7 +1388,7 @@ function buildToolbar() {
 }
 function openExportMenu() {
   const r = $('exportBtn').getBoundingClientRect(), off = !tab().nodes.length;
-  openMenu([{ name: 'SVG', key: '.svg', off, run: exportSvg }, { name: 'PNG', key: '.png 2×', off, run: exportPng }, { name: 'Mermaid', key: '.mmd', off, run: exportMermaid }, null, { name: 'Copy Mermaid (Markdown)', key: 'C', code: 'KeyC', off, run: () => copyMermaid(true) }, { name: 'Copy raw Mermaid', key: 'no backticks', off, run: () => copyMermaid(false) }], r.right, r.bottom + 6, true);
+  openMenu([{ name: 'SVG (.svg)', key: 'S', code: 'KeyS', off, run: exportSvg }, { name: 'PNG 2× (.png)', key: 'P', code: 'KeyP', off, run: exportPng }, { name: 'Mermaid (.mmd)', key: 'M', code: 'KeyM', off, run: exportMermaid }, null, { name: 'Copy Mermaid (Markdown)', key: 'C', code: 'KeyC', off, run: () => copyMermaid(true) }, { name: 'Copy raw Mermaid', key: 'no backticks', off, run: () => copyMermaid(false) }], r.right, r.bottom + 6, true);
 }
 function updateChrome() {
   $('empty').hidden = tab().nodes.length > 0;
@@ -1237,45 +1399,116 @@ function updateChrome() {
 
 // Вкладки
 const tabEls = new Map();
-function renderTabs() {
+function renderTabs(showId = doc.activeTabId) {
   const box = $('tabs');
   for (const [id, e] of tabEls) if (!doc.tabs.some(t => t.id === id)) { e.remove(); tabEls.delete(id); }
   doc.tabs.forEach((t, i) => {
     let e = tabEls.get(t.id);
     if (!e) {
-      e = h('div', { class: 'tab', role: 'tab', tabindex: 0 }, h('span'), h('button', { class: 'x', text: '×', tabindex: -1, 'aria-label': 'Close tab', onclick: ev => { ev.stopPropagation(); closeTab(t.id); } }));
+      e = h('div', { class: 'tab', role: 'tab', tabindex: -1, 'aria-haspopup': 'menu' }, h('span'), h('button', { class: 'x', text: '×', tabindex: -1, 'aria-label': 'Close tab', onclick: ev => { ev.stopPropagation(); closeTab(t.id); } }));
       e.addEventListener('click', ev => { if (ev.target.tagName !== 'INPUT') switchTab(t.id); });
-      e.addEventListener('keydown', ev => { if (ev.target === e && (ev.key === 'Enter' || ev.key === ' ')) { ev.preventDefault(); ev.stopPropagation(); switchTab(t.id); } });
+      e.addEventListener('keydown', ev => { if (ev.target === e) tabKey(ev, t.id); });
+      e.addEventListener('pointerdown', ev => { if (ev.button === 0 && !ev.target.closest('input,button')) tabDrag = { id: t.id, x: ev.clientX, y: ev.clientY, pid: ev.pointerId, on: false }; });
       e.addEventListener('dblclick', ev => { if (!ev.target.closest('input,button')) renameTab(t.id); });
       e.addEventListener('mousedown', ev => { if (ev.button === 1) ev.preventDefault(); });
       e.addEventListener('auxclick', ev => { if (ev.button === 1) { ev.preventDefault(); closeTab(t.id); } });
       e.addEventListener('contextmenu', ev => {
         if (ev.target.tagName === 'INPUT') return;
         ev.preventDefault();
-        openMenu([{ name: 'Rename', run: () => renameTab(t.id) }, { name: 'Duplicate', run: () => duplicateTab(t.id) }, null, { name: 'Close', danger: true, run: () => closeTab(t.id) }], ev.clientX, ev.clientY);
+        const r = e.getBoundingClientRect(); openMenu(tabItems(t.id), ev.clientX || r.left, ev.clientY || r.bottom + 4);
       });
       tabEls.set(t.id, e);
     }
     const on = t.id === doc.activeTabId;
-    e.classList.toggle('on', on); e.setAttribute('aria-selected', on); e.title = t.title;
+    e.classList.toggle('on', on); e.setAttribute('aria-selected', on); e.title = t.title; e.tabIndex = on ? 0 : -1;
     e.firstChild.textContent = t.title;
     if (box.children[i] !== e) box.insertBefore(e, box.children[i] || null);
-    if (on) e.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   });
+  const shown = tabEls.get(showId); if (shown) shown.scrollIntoView({ block: 'nearest', inline: 'nearest' });
 }
 function activate(id) { doc.activeTabId = id; hoverId = null; stopCam(); dirty(); renderTabs(); flush(); focusCanvas(); }
 function switchTab(id) { finishInput(); askStatus(false); if (id !== doc.activeTabId) activate(id); else focusCanvas(); }
 function stepTab(d) { const i = doc.tabs.findIndex(t => t.id === doc.activeTabId), n = doc.tabs.length; switchTab(doc.tabs[(i + d + n) % n].id); }
 function insertTab(t) { doc.tabs.splice(doc.tabs.findIndex(q => q.id === doc.activeTabId) + 1, 0, t); activate(t.id); }
-function createTab() { finishInput(); askStatus(false); insertTab(newTab()); }
+function createTab() { finishInput(); askStatus(false); if (!roomFor(1)) return; insertTab(newTab()); }
 function duplicateTab(id) {
-  finishInput(); const t = doc.tabs.find(q => q.id === id), c = cloneParts(t);
+  finishInput(); if (!roomFor(1)) return; const t = doc.tabs.find(q => q.id === id), c = cloneParts(t);
   doc.activeTabId = id; insertTab({ ...newTab(t.title.slice(0, 75) + ' copy'), view: { ...t.view }, ...c });
 }
+// Закриті вкладки: лише пам'ять сторінки, останні 10, у збереження та експорт не потрапляють
+let closedTabs = []; // { tab, state, at }
+function reopenTab() {
+  finishInput(); askStatus(false); if (!closedTabs.length || !roomFor(1)) return;
+  const c = closedTabs.pop();
+  if (doc.tabs.some(t => t.id === c.tab.id)) c.tab.id = uid('t');
+  runtime.set(c.tab.id, c.state); doc.tabs.splice(Math.min(c.at, doc.tabs.length), 0, c.tab); activate(c.tab.id);
+}
+function moveTab(id, to) {
+  const i = doc.tabs.findIndex(t => t.id === id); to = clamp(to, 0, doc.tabs.length - 1); if (i < 0 || i === to) return false;
+  doc.tabs.splice(to, 0, doc.tabs.splice(i, 1)[0]); dirty(); renderTabs(id); return true;
+}
+function tabItems(id) {
+  const i = doc.tabs.findIndex(t => t.id === id), n = doc.tabs.length;
+  return [{ name: 'Rename', run: () => renameTab(id) }, { name: 'Duplicate', run: () => duplicateTab(id) }, { name: 'Move left', off: i <= 0, run: () => moveTab(id, i - 1) }, { name: 'Move right', off: i >= n - 1, run: () => moveTab(id, i + 1) }, null,
+    item('tabNew'), item('tabReopen'), null, { name: 'Close', danger: true, run: () => closeTab(id) }];
+}
+function openTabsMenu() {
+  const r = $('tabMenu').getBoundingClientRect(), id = doc.activeTabId;
+  openMenu([{ head: 'Current tab' }, ...tabItems(id), null, { head: `All tabs · ${doc.tabs.length}` },
+    ...doc.tabs.map((t, i) => ({ name: t.title, key: '#' + (i + 1), tip: t.title, check: t.id === id, run: () => switchTab(t.id) }))], r.left, r.bottom + 6);
+}
+function tabKey(ev, id) {
+  const i = doc.tabs.findIndex(t => t.id === id), n = doc.tabs.length;
+  if (ev.altKey || ev.ctrlKey || ev.metaKey) return;
+  const to = { ArrowLeft: (i - 1 + n) % n, ArrowRight: (i + 1) % n, Home: 0, End: n - 1 }[ev.key], e = tabEls.get(id);
+  if (to !== undefined) { const q = tabEls.get(doc.tabs[to].id); q.focus({ preventScroll: true }); q.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
+  else if (ev.key === 'Enter' || ev.key === ' ') switchTab(id);
+  else if (ev.key === 'F2') renameTab(id);
+  else if (ev.key === 'ContextMenu' || (ev.key === 'F10' && ev.shiftKey)) { const r = e.getBoundingClientRect(); openMenu(tabItems(id), r.left, r.bottom + 4); }
+  else return;
+  ev.preventDefault(); ev.stopPropagation();
+}
+// Перетягування вкладок: починається після 5 px, Esc або pointercancel скасовує
+let tabDrag = null, swallowClick = false; // після перетягування чи його скасування клік того самого натискання не перемикає вкладку
+const dropMark = h('div', { id: 'dropMark', hidden: true });
+function dropPlace(d) { // { at: перед якою вкладкою, x: де малювати позначку }
+  let x = 0;
+  for (let i = 0; i < doc.tabs.length; i++) { const r = tabEls.get(doc.tabs[i].id).getBoundingClientRect(); if (d.mx < r.left + r.width / 2) return { at: i, x: r.left - 3 }; x = r.right + 1; }
+  return { at: doc.tabs.length, x };
+}
+function dragTabFrame() {
+  const d = tabDrag; if (!d || !d.on) return;
+  const box = $('tabs'), b = box.getBoundingClientRect(), edge = 32;
+  if (d.mx < b.left + edge) box.scrollLeft -= 9; else if (d.mx > b.right - edge) box.scrollLeft += 9;
+  dropMark.style.left = clamp(dropPlace(d).x - b.left + box.scrollLeft, 0, Math.max(0, box.scrollWidth - 3)) + 'px';
+  requestAnimationFrame(dragTabFrame);
+}
+function endTabDrag(commit) {
+  const d = tabDrag; tabDrag = null; if (!d || !d.on) return;
+  const at = commit ? dropPlace(d).at : 0;
+  dropMark.hidden = true; dropMark.remove(); $('tabs').classList.remove('drop'); const e = tabEls.get(d.id); if (e) e.classList.remove('drag');
+  if ($('tabs').hasPointerCapture(d.pid)) $('tabs').releasePointerCapture(d.pid);
+  swallowClick = true;
+  const i = doc.tabs.findIndex(t => t.id === d.id); if (commit && i >= 0) moveTab(d.id, at > i ? at - 1 : at);
+}
+window.addEventListener('pointermove', ev => {
+  const d = tabDrag; if (!d || ev.pointerId !== d.pid) return;
+  d.mx = ev.clientX; if (d.on) return;
+  if (!(ev.buttons & 1)) { tabDrag = null; return; }
+  if (Math.hypot(ev.clientX - d.x, ev.clientY - d.y) < 5 || !doc.tabs.some(t => t.id === d.id)) return;
+  finishInput(); d.on = true; tabEls.get(d.id).classList.add('drag'); $('tabs').classList.add('drop'); $('tabs').append(dropMark); dropMark.hidden = false; $('tabs').setPointerCapture(d.pid); dragTabFrame();
+});
+window.addEventListener('pointerup', ev => { if (tabDrag && ev.pointerId === tabDrag.pid) endTabDrag(true); });
+window.addEventListener('pointercancel', () => endTabDrag(false));
+window.addEventListener('blur', () => endTabDrag(false));
+window.addEventListener('pointerdown', () => { swallowClick = false; }, true);
+$('tabs').addEventListener('click', ev => { if (swallowClick) { swallowClick = false; ev.stopPropagation(); ev.preventDefault(); } }, true);
 async function closeTab(id) {
   finishInput(); const t = doc.tabs.find(q => q.id === id);
-  if (t.nodes.length && !await confirmDialog(`Close “${t.title}”?`, 'This sketch will be deleted. Export or back it up first if you need it.', 'Close tab')) return;
+  if (t.nodes.length && !await confirmDialog(`Close “${t.title}”?`, 'You can bring it back with Reopen closed tab until this page is reloaded or closed. Save a project file to keep it for longer.', 'Close tab')) return;
   const i = doc.tabs.indexOf(t); if (i < 0) return;
+  if (t.nodes.length || rt(id).undo.length) closedTabs.push({ tab: t, state: rt(id), at: i }); // порожні вкладки не витісняють справжні
+  if (closedTabs.length > 10) closedTabs.shift();
   doc.tabs.splice(i, 1); runtime.delete(id);
   if (!doc.tabs.length) doc.tabs.push(newTab());
   activate(doc.activeTabId === id ? doc.tabs[Math.min(i, doc.tabs.length - 1)].id : doc.activeTabId);
@@ -1289,7 +1522,7 @@ function renameTab(id) {
     const v = inp.value.trim().slice(0, 80); if (ok && v) { t.title = v; dirty(); }
     inp.remove(); span.hidden = false; renderTabs(); if (ok !== 'blur') focusCanvas();
   };
-  inp.addEventListener('keydown', ev => { ev.stopPropagation(); if (ev.isComposing) return; if (ev.key === 'Enter') end(true); else if (ev.key === 'Escape') { ev.preventDefault(); end(false); } });
+  inp.addEventListener('keydown', ev => { if (!ev.isComposing && tabCommand(ev)) return; ev.stopPropagation(); if (ev.isComposing) return; if (ev.key === 'Enter') end(true); else if (ev.key === 'Escape') { ev.preventDefault(); end(false); } });
   inp.addEventListener('blur', () => end('blur'));
   span.hidden = true; span.after(inp); inp.focus(); inp.select();
 }
@@ -1302,8 +1535,10 @@ let lastMove = null, spaceDown = false, lastClick = { t: 0 }, portClick = null; 
 
 document.addEventListener('keydown', e => {
   if (e.isComposing || e.keyCode === 229 || dlg.open) return;
+  if (tabDrag && tabDrag.on) { e.preventDefault(); if (e.key === 'Escape') endTabDrag(false); return; }
   if (menuEl) return menuKey(e);
-  const el = e.target;
+  const el = e.target, tabCmd = !gesture && tabCommand(e);
+  if (tabCmd) { e.preventDefault(); if (!e.repeat || tabCmd === 'tabPrev' || tabCmd === 'tabNext') run(tabCmd); return; }
   if (el !== ed && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA')) return;
   if (editor) { document.body.classList.add('kbd'); return editorKey(e); }
   if (gesture) { if (e.key === 'Escape') { e.preventDefault(); cancelGesture(); } else if (!e.ctrlKey && e.key !== 'Alt') e.preventDefault(); return; }
@@ -1331,8 +1566,8 @@ function canvasKey(e) {
   }
   if (e.key === ' ' && !e.ctrlKey && !e.altKey) { e.preventDefault(); if (!spaceDown) { spaceDown = true; updateChrome(); } return; }
   const altGr = e.getModifierState('AltGraph') || (e.ctrlKey && e.altKey), printable = e.key.length === 1 && ((!e.ctrlKey && !e.altKey && !e.metaKey) || altGr);
-  // На порожньому полотні символ іде прямо в textarea і створює перший вузол
-  if (!tab().nodes.length && (printable || e.key === 'Dead') && e.key !== '?') { if (linking) stopLinking(); return; }
+  // Без виділення символ іде прямо в textarea і починає новий блок
+  if ((printable || e.key === 'Dead') && e.key !== '?' && canStartTyping()) { if (linking) stopLinking(); return; }
   if (e.key === 'Escape') { e.preventDefault(); select(); if (tool === 'hand') tool = 'select'; flush(); return; }
   if (arrow && !e.ctrlKey && !e.altKey && !e.metaKey) { e.preventDefault(); e.shiftKey ? nudge(arrow[0] * SNAP, arrow[1] * SNAP, e.repeat) : navigate(...arrow); return; }
   if (digit && plain && digit[1] >= 1 && digit[1] <= 5 && selNodes().length) { e.preventDefault(); setKind(KINDS[digit[1] - 1]); return; }
@@ -1391,9 +1626,10 @@ view.addEventListener('pointermove', e => {
   if (gesture) { schedule(); return; }
   if (linking) { schedule(); return; }
   const T = targetOf(e.target), id = T.port ? T.of : T.node;
-  if (id !== hoverId && !editor) { hoverId = id; schedule(); }
+  const eid = id ? null : T.edge;
+  if ((id !== hoverId || eid !== hoverEdge) && !editor) { hoverId = id; hoverEdge = eid; schedule(); }
 });
-view.addEventListener('pointerleave', () => { if (hoverId && !gesture) { hoverId = null; schedule(); } });
+view.addEventListener('pointerleave', () => { if ((hoverId || hoverEdge) && !gesture) { hoverId = hoverEdge = null; schedule(); } });
 
 function gestureFrame() { // викликається раз на кадр перед flush
   const m = lastMove; if (!m) return;
@@ -1422,9 +1658,19 @@ function gestureFrame() { // викликається раз на кадр пе�
     rt().sel = x;
   } else if (g.type === 'link' || g.type === 'end') {
     const e = g.type === 'end' && edgeById(g.edge), fixed = e ? (g.end === 'to' ? e.from : e.to) : g.from;
-    aimId = hitNode(p, fixed); const to = aimId ? rectOf(nodeById(aimId)) : { x: p.x, y: p.y, w: 0, h: 0 };
-    tempPath = previewPath(fixed, to);
+    const hit = aimAt(p, fixed); aimId = hit.id; g.side = hit.side;
+    const to = aimId ? rectOf(nodeById(aimId)) : { x: p.x, y: p.y, w: 0, h: 0 }, other = e ? e[g.end === 'to' ? 'fromSide' : 'toSide'] : g.side && g.T.port;
+    tempPath = previewPath(fixed, to, other, g.side);
   }
+}
+// Ціль стрілки: блок під курсором і, якщо курсор на порту, його сторона
+function aimAt(p, skip) {
+  const id = hitNode(p, skip), tol = 13 / clamp(cam.zoom, 0.6, 1.6); let side = null, best = tol, over = id;
+  for (const n of tab().nodes) if (n.id !== skip && (!id || n.id === id)) {
+    const r = rectOf(n); if (p.x < r.x - tol || p.y < r.y - tol || p.x > r.x + r.w + tol || p.y > r.y + r.h + tol) continue;
+    for (const q of SIDES) { const c = portPoint(r, q), d = Math.hypot(c.x - p.x, c.y - p.y); if (d < best) { best = d; side = q; over = n.id; } }
+  }
+  return { id: over, side };
 }
 function prepareSnap(g, ids) {
   g.box = union(g.items.map(i => rectOf(nodeById(i.id))));
@@ -1466,9 +1712,9 @@ view.addEventListener('pointerup', e => {
     lastClick = { t: 0 };
     if (g.type === 'move') txnCommit();
     else if (g.type === 'link') {
-      if (aim) { select([g.from]); connect(g.from, aim); }
+      if (aim) { select([g.from]); connect(g.from, aim, g.side && g.T.port, g.side); } // сторони фіксує лише кидок точно на порт
       else if (!hitNode(p)) dropNew(g.from, p);
-    } else if (g.type === 'end' && aim) changeEdges([g.edge], q => { q[g.end] = aim; });
+    } else if (g.type === 'end' && aim) changeEdges([g.edge], q => { q[g.end] = aim; setSide(q, g.end, g.side); });
     flush(); return;
   }
   click(g, e, p); flush();
@@ -1507,7 +1753,7 @@ function menuAtSelection() {
   const x = rt().sel, b = view.getBoundingClientRect(), at = (wx, wy) => { const q = toScreen(wx, wy); return [q.x + b.left, q.y + b.top]; };
   if (x.group) { const r = groupRect(groupById(x.group), new Map(tab().nodes.map(n => [n.id, n]))); groupMenu(x.group, ...at(r.x + 12, r.y + 20)); }
   else if (x.nodes.size) { const r = rectOf(nodeById([...x.nodes][0])); nodeMenu(...at(r.x + r.w, r.y + r.h / 2)); }
-  else if (x.edges.size) { const p = routes.get([...x.edges][0]).pts[1]; edgeMenu([...x.edges][0], ...at(p.x, p.y)); }
+  else if (x.edges.size) { const p = routes.get([...x.edges][0]).pts, m = p[p.length >> 1]; edgeMenu([...x.edges][0], ...at((p[0].x + m.x) / 2, (p[0].y + m.y) / 2)); }
   else canvasMenu(b.left + b.width / 2, b.top + b.height / 2);
 }
 
@@ -1527,7 +1773,7 @@ $('stage').addEventListener('wheel', e => {
 // ---- 09-persist.js ----
 // Autosave, збереження та імпорт .napkin.json, очищення
 const KEY = 'napkin_v1_state', PREFIX = 'napkin_v1_', MAX_FILE = 10 * 1024 * 1024;
-let storageOk = true, saveTimer = 0, pending = false, paused = true;
+let storageOk = true, saveTimer = 0, paused = true;
 
 function setStatusText(text, bad) { const e = $('status'); if (e.textContent !== text) e.textContent = text; e.className = bad ? 'bad' : ''; $('backupBtn').hidden = !bad; }
 // Незавершена правка: непорожній текст зберігається, порожній чернетковий вузол або drag — ні
@@ -1539,38 +1785,256 @@ function stableTab(t) {
   return { ...t, ...c };
 }
 const serialize = () => JSON.stringify({ ...doc, tabs: doc.tabs.map(stableTab) });
+
+// ---- Спільне сховище кількох вікон ----
+// base: точний рядок, який це вікно востаннє прочитало або записало (null: ключа немає). Писати можна лише поверх base.
+// Поле sync додається тільки під час запису в сховище: в експорт і резервні копії воно не потрапляє, старі версії його ігнорують.
+const LOCK = PREFIX + 'write', DRAFT = PREFIX + 'draft_', LOCK_HOLD = 40;
+const randomId = () => Array.from(crypto.getRandomValues(new Uint32Array(3)), v => v.toString(36)).join('');
+const writer = randomId();
+let base = null, changes = 0, saved = 0; // changes: лічильник змін, saved: скільки з них уже в сховищі
+let conflict = null;   // null | { lost, cleared, wiped }: інше вікно змінило сховище, автозапис зупинено. wiped: дані хоч раз було очищено, стирається лише разом із конфліктом
+let recovery = null;   // { raw, kind }: збережене не читається, ключ не чіпаємо
+let epoch = 0;         // зростає після очищення: запізнілі асинхронні дії себе скасовують
+let locksOk = !!(navigator.locks && navigator.locks.request);
+
+const unsaved = () => saved !== changes || !!(conflict && conflict.lost);
+const parseRaw = raw => { try { return JSON.parse(raw); } catch (err) { return null; } };
+const syncOf = raw => { const d = raw && parseRaw(raw); return (d && typeof d === 'object' && d.sync && typeof d.sync === 'object' && d.sync) || null; };
+// Ідентичність версії: випадковий токен запису, а для даних старої версії без sync — відбиток рядка
+const tokenOf = raw => {
+  if (raw === null) return null;
+  const q = syncOf(raw); if (q && typeof q.token === 'string') return q.token;
+  let x = 0; for (let i = 0; i < raw.length; i++) x = (Math.imul(x, 31) + raw.charCodeAt(i)) | 0;
+  return `raw:${raw.length}:${x}`;
+};
+const readKey = () => localStorage.getItem(KEY);
+const tabContent = t => JSON.stringify([t.title, t.nodes, t.edges, t.groups]);
+function savedDoc(raw) { try { return raw ? validateDoc(JSON.parse(raw)) : null; } catch (err) { return null; } }
+const contentOf = d => d && JSON.stringify([d.tabs.map(t => [t.id, tabContent(t)]), d.settings]);
+function draftKeys() { try { return Object.keys(localStorage).filter(k => k.startsWith(DRAFT)); } catch (err) { return []; } }
+
 function dirty() {
   if (paused) return;
+  changes++;
   if (!storageOk) return setStatusText('Memory only', true);
-  pending = true; if (!saveTimer) { setStatusText('Saving'); saveTimer = setTimeout(saveNow, 350); }
+  if (recovery || conflict) setStatusText('Not saved', true); else if (!saveTimer) setStatusText('Saving');
+  if (!saveTimer) saveTimer = setTimeout(saveNow, 350);
+}
+function record() {
+  const prev = syncOf(base);
+  return JSON.stringify({ ...JSON.parse(serialize()), sync: { rev: (prev && prev.rev || 0) + 1, writer, token: randomId(), base: tokenOf(base), n: changes } });
+}
+// Синхронне «порівняти й записати». Викликати всередині критичної секції.
+function commitSave() {
+  if (paused || !storageOk || recovery || conflict || !unsaved()) return;
+  try {
+    const cur = readKey();
+    if (cur !== base && !adoptBase(cur)) return enterConflict(cur);
+    if (!unsaved()) return setStatusText('Saved locally');
+    const raw = record(), n = changes;
+    localStorage.setItem(KEY, raw);
+    if (readKey() !== raw) throw new Error('not stored');
+    base = raw; saved = n;
+  } catch (err) { setStatusText('Save failed', true); return; }
+  setStatusText('Saved locally');
+  if (locksOk) dropDrafts();
 }
 function saveNow() {
   clearTimeout(saveTimer); saveTimer = 0;
-  if (!pending || !storageOk) return;
-  try { localStorage.setItem(KEY, serialize()); pending = false; setStatusText('Saved locally'); }
-  catch (err) { setStatusText('Save failed', true); }
+  if (paused || !storageOk || !unsaved()) return;
+  if (recovery || conflict) { writeDraft(); return; }
+  if (!locksOk) return saveUncoordinated();
+  // Блокування тримаємо ще мить після запису: сусіднє вікно дізнається про нове значення localStorage не миттєво
+  const slow = setTimeout(() => { if (writeDraft()) setStatusText('Kept as draft', true); }, 4000); // блокування не дають: принаймні чернетка
+  navigator.locks.request(LOCK, async () => { clearTimeout(slow); commitSave(); await new Promise(r => setTimeout(r, LOCK_HOLD)); })
+    .catch(() => { clearTimeout(slow); locksOk = false; saveNow(); });
 }
-window.addEventListener('pagehide', saveNow);
+// Без Web Locks: спершу незалежна чернетка, потім запис і перевірка, що саме він уцілів
+function saveUncoordinated() {
+  writeDraft(); commitSave();
+  if (!conflict) setTimeout(() => { checkExternal(); if (!conflict && !unsaved()) dropDrafts(); }, 250);
+}
+
+// Чернетка цього вікна: окремий ключ, який не конкурує з основним
+let draftSources = []; // чернетки, вже підхоплені цим вікном
+function writeDraft() {
+  if (paused || !storageOk || !unsaved()) return false;
+  const d = JSON.parse(serialize());
+  if (conflict) { d.tabs = myTabs(); if (!d.tabs.length) return false; } // лише моя робота: очищене в іншому вікні назад не записуємо
+  try { localStorage.setItem(DRAFT + writer, JSON.stringify({ ...d, sync: { writer, base: tokenOf(base), n: changes, at: Date.now(), partial: !!conflict } })); }
+  catch (err) { return false; }
+  for (const k of draftSources) if (k !== DRAFT + writer) localStorage.removeItem(k);
+  draftSources = []; return true;
+}
+function dropDrafts() { try { for (const k of [DRAFT + writer, ...draftSources]) localStorage.removeItem(k); draftSources = []; } catch (err) { /* сховище зникло */ } }
+
+// Втрачати нічого, просто беремо нову базу: інше вікно змінило лише вигляд (зум, активну вкладку) або вже зберегло те саме, що й у мене
+function adoptBase(cur) {
+  const theirs = cur === null ? null : savedDoc(cur); if (!theirs) return false;
+  const key = contentOf(theirs);
+  if (contentOf(savedDoc(serialize())) === key) { base = cur; saved = changes; dropDrafts(); setStatusText('Saved locally'); return true; }
+  if (base === null || contentOf(savedDoc(base)) !== key) return false;
+  base = cur; return true;
+}
+function enterConflict(cur) {
+  const q = syncOf(cur);
+  // lost: чужий запис не спирався на мою останню версію, отже вона існує тільки в цьому вікні
+  if (!conflict) conflict = { lost: cur !== null && base !== null && !(q && q.base === tokenOf(base)), cleared: cur === null };
+  else conflict.cleared = cur === null;
+  if (cur === null) conflict.wiped = true;
+  setStatusText(unsaved() ? 'Not saved' : 'Changed elsewhere', true);
+  writeDraft();
+  showConflict();
+}
+// У цьому вікні ще нічого не робили: просто показуємо свіжі збережені дані
+function followSaved(cur) {
+  const d = savedDoc(cur); if (!d || dlg.open || gesture) return false;
+  if (contentOf(d) !== contentOf(savedDoc(base))) { closeMenu(false); if (notice) hideNotice(); paused = true; bumpUid(d); doc = d; runtime.clear(); drawn.tab = null; activate(d.activeTabId); paused = false; }
+  base = cur; setStatusText('Saved locally'); offerDraft(); return true;
+}
+function checkExternal() {
+  if (paused || !storageOk || recovery) return;
+  let cur; try { cur = readKey(); } catch (err) { return; }
+  if (cur === base && !conflict) return;
+  if (!conflict && !changes && !txn && cur !== null && followSaved(cur)) return;
+  if (conflict ? (cur === null) !== conflict.cleared : !adoptBase(cur)) enterConflict(cur);
+}
+window.addEventListener('storage', e => { if (e.key === null || e.key === KEY) checkExternal(); });
+window.addEventListener('focus', checkExternal);
+window.addEventListener('pageshow', e => { if (e.persisted) checkExternal(); });
+
+// Мої вкладки, яких немає у збереженій версії або які я змінив
+function myTabs(cur) {
+  const ref = conflict && conflict.lost && !conflict.wiped ? savedDoc(cur === undefined ? readKey() : cur) : savedDoc(base);
+  const same = new Map(ref ? ref.tabs.map(t => [t.id, tabContent(t)]) : []);
+  return (savedDoc(serialize()) || JSON.parse(serialize())).tabs.filter(t => t.nodes.length && same.get(t.id) !== tabContent(t));
+}
+function addCopies(tabs, suffix) {
+  const added = tabs.map(t => ({ id: uid('t'), title: t.title.slice(0, 80 - suffix.length) + suffix, view: { ...t.view }, ...cloneParts(t) }));
+  doc.tabs.push(...added); activate(added[0].id); return added.length;
+}
+const plural = n => n === 1 ? '1 sketch' : n + ' sketches';
+// Відкриває збережену версію та додає мої змінені схеми окремими вкладками. Графи не зливаються.
+function keepAsCopies() {
+  finishInput(); let cur; try { cur = readKey(); } catch (err) { return toast('Could not read saved data', true); }
+  const theirs = savedDoc(cur); if (cur !== null && !theirs) return toast('The saved version cannot be read. Back up your version first', true);
+  const mine = conflict.cleared || cur === null ? JSON.parse(serialize()).tabs.filter(t => t.nodes.length) : myTabs(cur);
+  if (!mine.length) return toast('You have no changed sketches to add. Reload the saved version', true);
+  if (theirs && theirs.tabs.length + mine.length > MAX_TABS) return toast(`There is no room: Napkin opens up to ${MAX_TABS} tabs. Back up your version`, true);
+  runtime.clear(); if (theirs) { bumpUid(theirs); doc = theirs; } else freshDoc();
+  base = cur; conflict = null; saved = changes; hideNotice();
+  const blank = !theirs && doc.tabs[0], n = addCopies(mine, theirs ? ' (my copy)' : '');
+  if (blank) { doc.tabs.splice(doc.tabs.indexOf(blank), 1); renderTabs(); }
+  toast(`Added ${plural(n)} from this window`); offerDraft();
+}
+async function reloadSaved() {
+  finishInput();
+  if (unsaved() && !await confirmDialog('Discard unsaved changes?', 'Changes made in this window since the last save will be lost. Use Backup my version first if you need them.', 'Discard and reload')) return;
+  clearTimeout(saveTimer); saveTimer = 0; dropDrafts(); paused = true; location.reload();
+}
+function showConflict() {
+  const c = conflict;
+  showNotice(c.cleared ? 'Saved data was cleared in another window' : 'Saved data was changed in another window',
+    'Autosave is paused here so that neither version is overwritten.' + (unsaved() ? ' This window has work that is not saved.' : ''),
+    [{ name: 'Backup my version', run: backup }, { name: 'Add my sketches as copies', run: keepAsCopies }, { name: c.cleared ? 'Start empty' : 'Reload saved version', cls: 'danger', run: reloadSaved }]);
+}
+
+// Повідомлення над полотном: лишається, доки не вирішено
+let notice = null;
+function showNotice(title, text, actions) {
+  notice = actions;
+  $('notice').replaceChildren(h('b', { text: title }), h('p', { text }), h('div', { class: 'acts' }, ...actions.map(a => h('button', { class: a.cls || '', text: a.name, onclick: a.run }))));
+  $('notice').hidden = false;
+}
+function hideNotice() { notice = null; $('notice').hidden = true; $('notice').replaceChildren(); }
+const noticeItems = () => notice ? [null, { head: 'Unresolved' }, ...notice.map(a => ({ name: a.name, danger: a.cls === 'danger', run: a.run }))] : [];
+$('notice').addEventListener('mousedown', e => e.preventDefault());
+
+// Закриття сторінки не може чекати на блокування, тому незбережене синхронно йде в чернетку цього вікна
+function saveOnExit() {
+  checkExternal(); // повідомлення про чужі зміни могло ще не дійти
+  if (paused || !storageOk || !unsaved() || writeDraft() || recovery || conflict) return;
+  commitSave(); // для чернетки не вистачило місця: звичайний запис із перевіркою бази
+}
+window.addEventListener('pagehide', saveOnExit);
 document.addEventListener('visibilitychange', () => { if (document.hidden) saveNow(); });
 
 function loadState() {
-  let raw = null, note = '';
-  try { const k = PREFIX + 'probe'; localStorage.setItem(k, '1'); localStorage.removeItem(k); raw = localStorage.getItem(KEY); }
+  let raw = null, note = '', full = false;
+  try { raw = readKey(); } catch (err) { storageOk = false; note = 'Browser storage cannot be read. Work is kept only until this page closes'; }
+  if (storageOk) try { const k = PREFIX + 'probe'; localStorage.setItem(k, '1'); localStorage.removeItem(k); }
   catch (err) {
-    storageOk = false;
-    try { raw = localStorage.getItem(KEY); } catch (e2) { /* сховище повністю недоступне */ }
+    if (err && err.name === 'QuotaExceededError') { full = true; note = 'Browser storage is full. New changes may not be saved: make a backup'; }
+    else { storageOk = false; note = 'Browser storage is read-only. Changes are kept only until this page closes'; }
   }
-  if (raw) {
+  base = raw;
+  if (raw !== null) {
     try { const d = validateDoc(JSON.parse(raw)); bumpUid(d); doc = d; }
-    catch (err) { // не затираємо пошкоджений стан мовчки
-      try { localStorage.setItem(PREFIX + 'damaged', raw); } catch (e2) { /* немає місця */ }
-      note = 'Saved state was damaged. A raw copy is kept in local storage.';
-    }
+    catch (err) { recovery = { raw, kind: err instanceof SyntaxError ? 'syntax' : err.kind || 'invalid' }; }
   }
   if (!doc) freshDoc();
   paused = false;
-  setStatusText(storageOk ? 'Saved locally' : 'Memory only', !storageOk);
+  if (!recovery) resumeDraft();
+  if (recovery) setStatusText('Not saved', true);
+  else if (!unsaved()) setStatusText(!storageOk ? 'Memory only' : full ? 'Storage full' : 'Saved locally', !storageOk || full);
+  if (recovery) showRecovery(); else offerDraft();
   if (note) toast(note, true);
+}
+const readDraft = k => { const raw = localStorage.getItem(k); return { k, raw, sync: syncOf(raw), doc: savedDoc(raw) }; };
+// Чернетка, що продовжує саме збережену версію, підхоплюється одразу: це текст, введений перед закриттям
+function resumeDraft() {
+  if (!storageOk) return;
+  const main = syncOf(base), list = draftKeys().map(readDraft).filter(d => d.doc && d.sync).sort((a, b) => b.sync.at - a.sync.at);
+  for (const d of list) {
+    if (d.sync.partial) continue; // не повний набір вкладок: лише пропонуємо
+    const sameWriter = main && main.writer === d.sync.writer;
+    if (sameWriter && main.n >= d.sync.n) { localStorage.removeItem(d.k); continue; }
+    if (sameWriter || d.sync.base === tokenOf(base)) { bumpUid(d.doc); doc = d.doc; draftSources = [d.k]; dirty(); return; }
+  }
+}
+function offerDraft() {
+  if (!storageOk || conflict || recovery || notice) return;
+  const k = draftKeys().find(q => q !== DRAFT + writer && !draftSources.includes(q)); if (!k) return;
+  const d = readDraft(k), drop = () => { localStorage.removeItem(k); if (conflict) return showConflict(); hideNotice(); offerDraft(); }; // поки діалог був відкритий, міг виникнути конфлікт
+  const get = { name: 'Download draft', run: () => download('Napkin-draft.napkin.json', d.doc ? JSON.stringify(d.doc, null, 2) : d.raw, 'application/json') };
+  const discard = { name: 'Discard draft', cls: 'danger', run: async () => { if (await confirmDialog('Discard this draft?', 'The unsaved changes in it will be deleted from this browser.', 'Discard')) drop(); } };
+  const known = new Map(doc.tabs.map(t => [t.id, tabContent(t)])), mine = d.doc ? d.doc.tabs.filter(t => t.nodes.length && known.get(t.id) !== tabContent(t)) : [];
+  if (d.doc && !mine.length) return drop();
+  showNotice('Unsaved changes from another window', 'They were not merged with your saved sketches. If that window is still open, it may be using this draft.',
+    d.doc ? [{ name: `Add ${plural(mine.length)} as copies`, cls: 'go', run: () => { finishInput(); if (!roomFor(mine.length)) return; draftSources.push(k); addCopies(mine, ' (draft)'); hideNotice(); offerDraft(); } }, get, discard] : [get, discard]);
+}
+
+const WHY = {
+  syntax: ['Saved data is damaged', 'It is not valid JSON, so your sketches could not be opened.'],
+  version: ['Saved data needs another version of Napkin', 'It uses a data format that this version does not know.'],
+  invalid: ['Saved data is damaged', 'Its contents do not match the Napkin format.']
+};
+function showRecovery() {
+  const [title, text] = WHY[recovery.kind], kept = draftKeys().filter(k => k !== DRAFT + writer && !draftSources.includes(k)).map(readDraft).filter(d => d.doc && d.doc.tabs.some(t => t.nodes.length)); // робота з попередніх спроб
+  showNotice(title, text + ' The original is untouched. Autosave is off until you decide.', [
+    { name: 'Download recovery file', cls: 'go', run: () => download('Napkin-recovery.json', recovery.raw, 'application/json') },
+    ...(kept.length ? [{ name: `Open unsaved work (${plural(kept.flatMap(d => d.doc.tabs).filter(t => t.nodes.length).length)})`, run: () => {
+      finishInput(); const list = kept.flatMap(d => d.doc.tabs).filter(t => t.nodes.length); if (!roomFor(list.length)) return;
+      draftSources.push(...kept.map(d => d.k)); addCopies(list, ''); saveNow(); showRecovery();
+    } }] : []),
+    { name: 'Retry', run: retryLoad }, { name: 'Reset…', cls: 'danger', run: resetSaved }]);
+}
+function retryLoad() {
+  let cur; try { cur = readKey(); } catch (err) { return toast('Browser storage cannot be read', true); }
+  if (cur !== null && !savedDoc(cur)) { recovery.raw = base = cur; return toast('Still cannot read the saved data', true); }
+  finishInput(); if (unsaved() && !writeDraft()) return toast('Back up the current sketch first: there is no room to keep it', true);
+  paused = true; location.reload();
+}
+async function resetSaved() {
+  if (!await confirmDialog('Delete the damaged data?', 'The unreadable saved data will be removed from this browser. Download the recovery file first if you may need it. This cannot be undone.', 'Delete and continue')) return;
+  try {
+    if (readKey() !== recovery.raw) return retryLoad();
+    localStorage.removeItem(KEY); if (readKey() !== null) throw new Error('not removed');
+  } catch (err) { return toast('Could not reset: browser storage refused the change', true); }
+  recovery = null; base = null; hideNotice();
+  if (unsaved()) { setStatusText('Saving'); saveNow(); } else setStatusText('Saved locally');
+  offerDraft();
 }
 
 function download(name, data, type) {
@@ -1590,6 +2054,7 @@ function backup() {
 }
 function importProject(text) {
   let d; try { d = validateDoc(JSON.parse(text)); } catch (err) { toast('Not imported: ' + (err instanceof SyntaxError ? 'invalid JSON' : err.message), true); return false; }
+  if (!roomFor(d.tabs.length)) return false;
   finishInput();
   const added = d.tabs.map(t => ({ id: uid('t'), title: t.title, view: t.view, ...cloneParts(t) }));
   doc.tabs.push(...added); doc.nextSketch = Math.max(doc.nextSketch, d.nextSketch);
@@ -1598,17 +2063,36 @@ function importProject(text) {
   toast(added.length === 1 ? `Imported “${added[0].title}”` : `Imported ${added.length} tabs`); return true;
 }
 $('file').addEventListener('change', async () => {
-  const f = $('file').files[0]; $('file').value = ''; if (!f) return;
+  const f = $('file').files[0], ep = epoch; $('file').value = ''; if (!f) return;
   if (f.size > MAX_FILE) return toast('Not imported: file is larger than 10 MiB', true);
   let text; try { text = await f.text(); } catch (err) { return toast('Could not read the file', true); }
+  if (ep !== epoch) return;
   importProject(text);
 });
 async function clearLocal() {
-  if (!await confirmDialog('Clear local data?', 'All tabs will be closed and Napkin data in this browser removed. This cannot be undone. Back up first if you need it.', 'Clear data')) return;
-  paused = true; clearTimeout(saveTimer); saveTimer = 0; pending = false;
-  try { for (const k of Object.keys(localStorage)) if (k.startsWith(PREFIX)) localStorage.removeItem(k); }
-  catch (err) { paused = false; return toast('Could not clear local data', true); }
-  freshDoc(); activate(doc.activeTabId); paused = false; toast('Local data cleared');
+  if (!await confirmDialog('Clear local data?', 'All tabs will be closed and Napkin data in this browser removed, including drafts and closed tabs. This cannot be undone. Back up first if you need it.', 'Clear data')) return;
+  if (gesture) cancelGesture();
+  const wipe = () => {
+    if (!storageOk) return;
+    for (const k of Object.keys(localStorage)) if (k.startsWith(PREFIX)) localStorage.removeItem(k);
+    if (Object.keys(localStorage).some(k => k.startsWith(PREFIX))) throw new Error('not removed');
+  };
+  // Під тим самим блокуванням, що й запис: інакше запізніле збереження могло б повернути дані
+  let entered = false; const all = () => { entered = true; wipe(); resetMemory(); };
+  try {
+    if (locksOk && storageOk) try { await navigator.locks.request(LOCK, async () => { all(); await new Promise(r => setTimeout(r, LOCK_HOLD)); }); } catch (err) { if (entered) throw err; locksOk = false; }
+    if (!entered) all();
+  } catch (err) { return toast('Could not clear local data: browser storage refused the change', true); }
+  toast(storageOk ? 'Local data cleared' : 'This window is cleared. Browser storage is unavailable, so saved data there was not removed', !storageOk);
+}
+function resetMemory() {
+  epoch++; paused = true; clearTimeout(saveTimer); saveTimer = 0;
+  if (editor) closeEditor(false); if (linking) stopLinking(); askStatus(false); endTabDrag(false);
+  txn = null; clip = null; closedTabs = []; draftSources = []; edgeAnchor = null; flashId = null; ed.value = '';
+  base = null; conflict = null; recovery = null; hideNotice();
+  widths.clear(); sizes.clear(); measureEl.textContent = '';
+  freshDoc(); activate(doc.activeTabId); saved = changes; paused = false;
+  setStatusText(storageOk ? 'Saved locally' : 'Memory only', !storageOk);
 }
 
 // ---- 10-export.js ----
@@ -1671,9 +2155,10 @@ async function toPng(v) {
 function exportMermaid() { const t = exportTab(); if (t) download(fileName(t.title) + '.mmd', toMermaid(t), 'text/plain;charset=utf-8'); }
 function exportSvg() { const t = exportTab(); if (t) download(fileName(t.title) + '.svg', toSvg(t).xml, 'image/svg+xml'); }
 async function exportPng() {
-  const t = exportTab(); if (!t) return;
+  const t = exportTab(), ep = epoch; if (!t) return;
   try {
-    const r = await toPng(toSvg(t)); download(fileName(t.title) + '.png', r.blob);
+    const r = await toPng(toSvg(t)); if (ep !== epoch) return; // дані вже очищено
+    download(fileName(t.title) + '.png', r.blob);
     if (r.scale < 2) toast(`Large sketch: PNG saved at ${r.scale.toFixed(2)}× instead of 2×`);
   } catch (err) { toast('PNG export failed. Try SVG', true); }
 }
@@ -1689,7 +2174,8 @@ const mdFence = text => '```mermaid\n' + text.trimEnd() + '\n```\n';
 async function copyMermaid(markdown) {
   const t = exportTab(); if (!t) return;
   const raw = toMermaid(t), text = markdown ? mdFence(raw) : raw, what = markdown ? 'Mermaid (Markdown)' : 'Raw Mermaid';
-  if (await copyText(text)) return toast(what + ' copied');
+  const ep = epoch, ok = await copyText(text); if (ep !== epoch) return;
+  if (ok) return toast(what + ' copied');
   showDialog(close => {
     const ta = h('textarea', { readonly: true, 'data-focus': true, 'aria-label': 'Mermaid source' }); ta.value = text; ta.addEventListener('focus', () => ta.select());
     return [h('h2', { text: 'Copy ' + what }), h('p', { text: 'The browser blocked the clipboard. Press Ctrl+C to copy the selected text' + (markdown ? ', already wrapped in a ```mermaid block' : '') + '. Download saves a plain .mmd file.' }), ta,
@@ -1712,7 +2198,7 @@ window.__napkin = Object.freeze({
   routes: () => [...routes].map(([id, r]) => ({ id, pts: r.pts, label: r.label })),
   sizes: () => tab().nodes.map(n => ({ id: n.id, ...rectOf(n) })),
   mermaid: () => toMermaid(tab()), svg: () => toSvg(tab()).xml,
-  editing: () => !!editor
+  editing: () => !!editor, version: VERSION
 });
 
 })();

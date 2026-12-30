@@ -3,6 +3,7 @@ let clip = null; // { parts, text, tabId, count }
 
 function select(nodes = [], edges = [], group = null) { rt().sel = { nodes: new Set(nodes), edges: new Set(edges), group }; }
 const selNodes = () => { const x = rt().sel; return x.group ? groupById(x.group).members.slice() : [...x.nodes]; };
+const nothingSelected = () => { const x = rt().sel; return !x.nodes.size && !x.edges.size && !x.group; };
 const oneNode = () => { const x = rt().sel; return x.nodes.size === 1 && !x.edges.size ? [...x.nodes][0] : null; };
 const selEdges = () => [...rt().sel.edges];
 
@@ -10,19 +11,22 @@ function flashEdge(id) {
   flashId = id; flush(); toast('These blocks are already connected this way');
   setTimeout(() => { if (flashId === id) { flashId = null; flush(); } }, 900);
 }
-function newNodeAt(center, kind, keepValue) {
+// roam: автоматичне місце, блок сам відсувається від сусідів, коли росте; без roam центр обрав користувач
+function newNodeAt(center, kind, keepValue, roam) {
   if (!txn) txnBegin();
   const n = { id: uid('n'), kind, label: '', x: 0, y: 0, status: 0 };
   tab().nodes.push(n); select([n.id]);
-  const anchor = m => { const z = sizeOf(m); m.x = snap8(center.x - z.w / 2); m.y = snap8(center.y - z.h / 2); };
+  const anchor = m => {
+    const z = sizeOf(m); let r = { x: snap8(center.x - z.w / 2), y: snap8(center.y - z.h / 2), w: z.w, h: z.h };
+    if (roam) { const q = nearestFree(r, m.id); if (q !== r) { r = q; center = { x: r.x + z.w / 2, y: r.y + z.h / 2 }; } }
+    m.x = r.x; m.y = r.y;
+  };
   anchor(n); openEditor('node', n.id, { isNew: true, anchor, keepValue });
 }
 function addBlock(kind = 'process') {
-  finishInput();
-  const b = view.getBoundingClientRect(), c = toWorld(b.left + b.width / 2, b.top + b.height / 2);
-  const r = freeSpot({ x: c.x - 80, y: c.y - 30, w: 160, h: 60 });
-  newNodeAt({ x: r.x + 80, y: r.y + 30 }, kind);
+  finishInput(); newNodeAt(viewCentre(), kind, false, true);
 }
+const viewCentre = () => { const v = tab().view, { w, h: hh } = stageSize(); return { x: (w / 2 - v.x) / v.zoom, y: (hh / 2 - v.y) / v.zoom }; };
 function addLinked(refId, dir, links, anchorPoint) {
   finishInput(); txnBegin();
   const t = tab(), n = { id: uid('n'), kind: 'process', label: '', x: 0, y: 0, status: 0 };
@@ -42,9 +46,12 @@ function addSibling(id) {
   else if (!inn.length && out.length === 1 && nodeById(out[0].to).x > cx(me)) links = n => [[n, out[0].to]];
   addLinked(id, 'below', links);
 }
-function connect(from, to) {
+function setSide(e, end, side) { if (side) e[end + 'Side'] = side; else delete e[end + 'Side']; }
+function reverseEdge(e) { const a = e.fromSide, b = e.toSide;[e.from, e.to] = [e.to, e.from]; setSide(e, 'from', b); setSide(e, 'to', a); }
+function connect(from, to, fromSide, toSide) {
   if (from === to) { toast('A block cannot connect to itself'); return false; }
   const e = { id: uid('e'), from, to, kind: 'arrow', label: '' }, dup = findDuplicate(tab(), e);
+  setSide(e, 'from', fromSide); setSide(e, 'to', toSide);
   if (dup) { flashEdge(dup.id); return false; }
   return mutate(t => { t.edges.push(e); });
 }
@@ -68,7 +75,7 @@ function takeClip() {
   return clip.text;
 }
 // Копіювання через меню асинхронне: поки системний буфер не підтверджено, Ctrl+V бере внутрішній
-function shareClip(text) { const c = clip; c.unsynced = true; copyText(text).then(ok => { if (ok) c.unsynced = false; }); }
+function shareClip(text) { const c = clip; c.unsynced = true; copyText(text).then(ok => { if (ok && clip === c) c.unsynced = false; }); }
 function pasteClip(at) {
   if (!clip) return;
   const p = cloneParts(clip.parts), b = union(p.nodes.map(rectOf)); clip.count++;
@@ -124,8 +131,24 @@ function neighbour(fromId, dx, dy) {
   return best;
 }
 function navigate(dx, dy) {
-  const id = neighbour(selNodes().pop(), dx, dy);
+  const es = selEdges(); let id;
+  if (es.length === 1 && !selNodes().length) { // від вибраної стрілки до того її кінця, що лежить у напрямку клавіші
+    const e = edgeById(es[0]), a = rectOf(nodeById(e.from)), b = rectOf(nodeById(e.to));
+    id = (b.x + b.w / 2 - a.x - a.w / 2) * dx + (b.y + b.h / 2 - a.y - a.h / 2) * dy >= 0 ? e.to : e.from;
+  } else id = neighbour(selNodes().pop(), dx, dy);
   if (id) { select([id]); flush(); reveal(rectOf(nodeById(id))); }
+}
+// Перебір стрілок з клавіатури: спершу стрілки вибраного блока, далі по колу
+let edgeAnchor = null;
+function cycleEdges() {
+  const cur = selEdges(), node = oneNode();
+  if (node) edgeAnchor = node;
+  const e = cur.length === 1 && edgeById(cur[0]);
+  if (!node && !(e && (e.from === edgeAnchor || e.to === edgeAnchor))) edgeAnchor = e ? e.from : null;
+  const list = tab().edges.filter(q => q.from === edgeAnchor || q.to === edgeAnchor);
+  if (!list.length) return toast('This block has no arrows');
+  const next = list[(list.findIndex(q => e && q.id === e.id) + 1) % list.length]; select([], [next.id]); flush();
+  reveal(union([rectOf(nodeById(next.from)), rectOf(nodeById(next.to))]));
 }
 function setKind(kind) { const ids = new Set(selNodes()); mutate(t => { for (const n of t.nodes) if (ids.has(n.id) && n.kind !== kind) { const a = rectOf(n); n.kind = kind; const b = sizeOf(n); n.x = f1(n.x + (a.w - b.w) / 2); n.y = f1(n.y + (a.h - b.h) / 2); } }); }
 function setStatus(v) { const ids = new Set(selNodes()); mutate(t => { for (const n of t.nodes) if (ids.has(n.id)) n.status = v; }); }
@@ -150,7 +173,7 @@ function aimLink(dx, dy) {
   const id = neighbour(aimId || linking.from, dx, dy); if (!id || id === linking.from) return;
   aimId = id; tempPath = previewPath(linking.from, rectOf(nodeById(id))); flush(); reveal(rectOf(nodeById(id)));
 }
-function previewPath(fromId, target) { return roundedPath(bestRoute(rectOf(nodeById(fromId)), target, 0, 0, [])); }
+function previewPath(fromId, target, fromSide, toSide) { return roundedPath(pickSides(rectOf(nodeById(fromId)), target, fromSide, toSide, []).pts); }
 
 const hasNodes = () => selNodes().length > 0;
 const CMD = {
@@ -160,9 +183,10 @@ const CMD = {
   sibling: { name: 'Add sibling', key: 'Enter', on: oneNode, run: () => addSibling(oneNode()) },
   edit: { name: 'Edit label', key: 'F2', on: () => oneNode() || rt().sel.group || (selEdges().length === 1 && !rt().sel.nodes.size), run: () => {
     const x = rt().sel; if (x.group) openEditor('group', x.group); else if (oneNode()) openEditor('node', oneNode()); else openEditor('edge', selEdges()[0]); } },
+  arrows: { name: 'Select arrow', key: 'A', on: () => oneNode() || selEdges().length === 1, run: cycleEdges },
   connect: { name: 'Connect', key: 'C', run: startLinking },
   status: { name: 'Status', key: 'S', on: hasNodes, run: () => askStatus(true) },
-  reverse: { name: 'Reverse', key: 'R', on: () => selEdges().length, run: () => changeEdges(selEdges(), e => { [e.from, e.to] = [e.to, e.from]; }) },
+  reverse: { name: 'Reverse', key: 'R', on: () => selEdges().length, run: () => changeEdges(selEdges(), reverseEdge) },
   line: { name: 'Line type', key: 'L', on: () => selEdges().length, run: () => changeEdges(selEdges(), e => { e.kind = EDGE_KINDS[(EDGE_KINDS.indexOf(e.kind) + 1) % 3]; }) },
   all: { name: 'Select all', key: 'Ctrl+A', on: () => tab().nodes.length, run: () => { select(tab().nodes.map(n => n.id)); flush(); } },
   duplicate: { name: 'Duplicate', key: 'D', on: hasNodes, run: () => insertParts(cloneParts(tab(), new Set(selNodes())), 32, 32) },
@@ -181,14 +205,18 @@ const CMD = {
   tabNew: { name: 'New tab', key: 'Alt+N', run: () => createTab() },
   tabPrev: { name: 'Previous tab', key: 'Alt+[', run: () => stepTab(-1) },
   tabNext: { name: 'Next tab', key: 'Alt+]', run: () => stepTab(1) },
+  tabMenu: { name: 'Tabs', key: 'Alt+M', run: () => openTabsMenu() },
+  tabReopen: { name: 'Reopen closed tab', on: () => closedTabs.length, run: () => reopenTab() },
   export: { name: 'Export menu', key: 'E', run: () => openExportMenu() },
   help: { name: 'Keyboard shortcuts', key: '?', run: () => helpDialog() }
 };
 function cutNodes() { const ids = new Set(selNodes()); mutate(t => { t.nodes = t.nodes.filter(n => !ids.has(n.id)); }); }
 function run(id, arg) { const c = CMD[id]; if (c.on && !c.on()) return false; c.run(arg); return true; }
 
-const PLAIN = { KeyC: 'connect', KeyS: 'status', KeyR: 'reverse', KeyL: 'line', KeyD: 'duplicate', KeyG: 'group', KeyF: 'fit', KeyE: 'export', Digit0: 'zoom100', Numpad0: 'zoom100', Equal: 'zoomIn', NumpadAdd: 'zoomIn', Minus: 'zoomOut', NumpadSubtract: 'zoomOut' };
-const CTRL = { KeyA: 'all', KeyZ: 'undo', KeyY: 'redo' }, ALT = { KeyN: 'tabNew', BracketLeft: 'tabPrev', BracketRight: 'tabNext' };
+const PLAIN = { KeyA: 'arrows', KeyC: 'connect', KeyS: 'status', KeyR: 'reverse', KeyL: 'line', KeyD: 'duplicate', KeyG: 'group', KeyF: 'fit', KeyE: 'export', Digit0: 'zoom100', Numpad0: 'zoom100', Equal: 'zoomIn', NumpadAdd: 'zoomIn', Minus: 'zoomOut', NumpadSubtract: 'zoomOut' };
+const CTRL = { KeyA: 'all', KeyZ: 'undo', KeyY: 'redo' }, ALT = { KeyN: 'tabNew', BracketLeft: 'tabPrev', BracketRight: 'tabNext', KeyM: 'tabMenu' };
+const TAB_KEYS = new Set(Object.values(ALT));
+const tabCommand = e => { const id = e.altKey && commandFor(e); return TAB_KEYS.has(id) ? id : null; }; // діють і під час введення тексту
 function commandFor(e) {
   const altGr = e.getModifierState('AltGraph') || (e.ctrlKey && e.altKey);
   if (altGr || e.metaKey) return null;

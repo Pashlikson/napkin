@@ -19,6 +19,11 @@ body{display:flex;flex-direction:column}
 .tab .x{width:20px;height:20px;border-radius:5px;margin-left:5px;padding:0;color:var(--eng);font-size:14px;line-height:18px;flex:none}
 .tab .x:hover{background:#ffffff1c;color:#fff}
 .grow{flex:1}
+.tab.drag{opacity:.55}
+#tabs.drop{cursor:grabbing}
+#tabs{position:relative}
+#dropMark{position:absolute;top:7px;width:3px;height:30px;border-radius:2px;background:var(--focus);pointer-events:none;z-index:2}
+#tabMenu{width:26px;margin-left:-4px;font-size:18px;line-height:1}
 .ib{width:30px;height:30px;border-radius:8px;flex:none;color:var(--eng);font-size:16px;padding:0}
 .tb{height:30px;padding:0 12px;border-radius:8px;flex:none;color:#DCE4F8}
 .ib:hover,.tb:hover{background:#ffffff14;color:#fff}
@@ -59,13 +64,21 @@ body{display:flex;flex-direction:column}
 .credit:hover,.credit:focus-visible{opacity:.95;text-decoration:underline;text-underline-offset:3px}
 #credit{position:absolute;left:16px;bottom:22px;z-index:1;user-select:none}
 dialog .credit{margin-right:auto;align-self:center;opacity:.75}
+#notice{position:absolute;left:50%;top:12px;transform:translateX(-50%);z-index:7;width:max-content;max-width:min(760px,calc(100% - 24px));background:#0f1320f7;border:1px solid #FF806F;border-radius:10px;padding:10px 12px;box-shadow:0 8px 28px #0b0e18a0}
+#notice b{display:block;font-weight:600}
+#notice p{margin:2px 0 9px;color:#C5D1EE}
+#notice .acts{display:flex;flex-wrap:wrap;gap:6px}
+#notice button{height:30px;padding:0 12px;border-radius:7px;border:1px solid var(--line)}
+#notice button:hover{background:#ffffff14}
+#notice button.go{background:#2F57E0;border-color:#2F57E0}
+#notice button.danger{border-color:#FF806F;color:#FFB3A8}
 #hud,#toast{position:absolute;left:50%;transform:translateX(-50%);bottom:70px;background:#0f1320f2;border:1px solid #859ceb55;border-radius:8px;padding:7px 12px;font:12px var(--mono);color:#DCE4F8;z-index:6;max-width:90%;pointer-events:none;text-align:center}
 #toast{bottom:112px;font-family:var(--sans);font-size:13px}
 #toast.bad{border-color:#FF806F}
-.menu{position:fixed;z-index:30;min-width:216px;max-height:calc(100vh - 12px);overflow:auto;background:#1f2638;border:1px solid #859ceb55;border-radius:10px;padding:5px;box-shadow:0 12px 34px #0b0e18b0;outline:none}
+.menu{position:fixed;z-index:30;min-width:216px;max-width:min(340px,calc(100vw - 12px));max-height:calc(100vh - 12px);overflow:auto;background:#1f2638;border:1px solid #859ceb55;border-radius:10px;padding:5px;box-shadow:0 12px 34px #0b0e18b0;outline:none}
 .menu hr{border:0;border-top:1px solid #859ceb30;margin:5px 6px}
 .menu .mi{display:flex;width:100%;align-items:center;height:28px;padding:0 9px;border-radius:6px;text-align:left;gap:18px;outline:none}
-.menu .mi span{flex:1}.menu kbd{font:11px var(--mono);color:var(--eng)}
+.menu .mi span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.menu kbd{font:11px var(--mono);color:var(--eng)}
 .menu .mi:hover:not(:disabled),.menu button:focus{background:#2F57E0;color:#fff;outline:none}
 .menu .mi:hover kbd,.menu .mi:focus kbd{color:#fff}
 .menu .mi:disabled kbd{color:#C5D1EE}
@@ -77,6 +90,7 @@ dialog .credit{margin-right:auto;align-self:center;opacity:.75}
 dialog{background:#1f2638;color:var(--text);border:1px solid #859ceb66;border-radius:12px;padding:20px 22px;max-width:min(860px,94vw);max-height:90vh;box-shadow:0 20px 60px #0009;outline:none}
 dialog::backdrop{background:#10141f99}
 dialog h2{margin:0 0 8px;font-size:16px;font-weight:600;overflow-wrap:anywhere}
+dialog h2 small{float:right;font:11px var(--mono);color:var(--eng)}
 dialog p{margin:0 0 16px;color:#C5D1EE;max-width:440px;overflow-wrap:anywhere}
 dialog .acts{display:flex;justify-content:flex-end;gap:8px}
 dialog .acts button{height:34px;padding:0 16px;border-radius:8px;border:1px solid var(--line)}
@@ -111,5 +125,8 @@ dialog textarea{width:min(560px,80vw);height:220px;background:var(--deep);color:
 .ph{fill:transparent;cursor:crosshair}.ph:hover+.port{fill:#fff;stroke:#3B67FF;stroke-width:2.5}
 .guide{stroke:#6F90FF;stroke-dasharray:4 3;fill:none;pointer-events:none}
 .marquee{fill:#3B67FF;fill-opacity:.12;stroke:#6F90FF;pointer-events:none}
+.port.on{fill:#FFDA79;stroke:#fff}
+.hot{pointer-events:none}.hot .hl{fill:none;stroke:#FFDA79;stroke-width:2.5;stroke-linejoin:round}.hot .hh{fill:#FFDA79}
+.end>.shape{stroke:#FFDA79;stroke-width:2}
 .temp{fill:none;stroke:#6F90FF;stroke-width:1.75;stroke-dasharray:6 4;pointer-events:none}
 .eh{fill:#1B2030;stroke:#6F90FF;stroke-width:2;cursor:grab}

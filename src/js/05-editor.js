@@ -2,6 +2,7 @@
 // а з першим символом стає редактором підпису (фокус не рухається, тож IME не рветься).
 const ed = $('ed');
 let editor = null; // { mode, id, isNew, anchor }
+let composing = false; // триває складання символу (IME)
 
 const cleanLabel = v => v.replace(/\r\n?/g, '\n').replace(/^\s*\n/, '').trim();
 function focusCanvas() { if (document.activeElement !== ed) ed.focus({ preventScroll: true }); }
@@ -33,6 +34,7 @@ function onEditorInput() {
 // Повертає id об'єкта, якщо він лишився з непорожнім текстом
 function closeEditor(commit) {
   if (!editor) return null;
+  if (composing) { ed.blur(); composing = false; } // браузер завершує складання, і текст потрапляє саме в цей редактор
   const { mode, id, isNew, anchor } = editor, text = cleanLabel(ed.value);
   editor = null; ed.value = ''; ed.className = 'idle'; ed.removeAttribute('style');
   let ok = null;
@@ -83,16 +85,14 @@ function finishInput() {
   if (a && a.closest && a.closest('.tab') && a.tagName === 'INPUT') a.blur();
 }
 
-ed.addEventListener('compositionstart', () => { if (!editor && !tab().nodes.length) startFirstNode(); });
-ed.addEventListener('compositionend', () => { if (!editor) ed.value = ''; });
-ed.addEventListener('beforeinput', e => { if (!editor && tab().nodes.length && e.cancelable) e.preventDefault(); });
+// Без виділення друк починає новий незалежний блок, з виділенням літери є командами
+const canStartTyping = () => !editor && !gesture && !statusPending && nothingSelected();
+ed.addEventListener('compositionstart', () => { composing = true; if (canStartTyping()) startTypedNode(); });
+ed.addEventListener('compositionend', () => { composing = false; if (!editor) ed.value = ''; });
+ed.addEventListener('beforeinput', e => { if (!editor && !canStartTyping() && e.cancelable) e.preventDefault(); });
 ed.addEventListener('input', () => {
   if (editor) return onEditorInput();
-  if (tab().nodes.length || !ed.value.trim()) { ed.value = ''; return; }
-  startFirstNode(); onEditorInput();
+  if (!canStartTyping() || !ed.value.trim()) { ed.value = ''; return; }
+  startTypedNode(); onEditorInput();
 });
-function startFirstNode() {
-  txnBegin();
-  const b = view.getBoundingClientRect(), c = toWorld(b.left + b.width / 2, b.top + b.height / 2);
-  newNodeAt(c, 'process', true);
-}
+function startTypedNode() { if (linking) stopLinking(); newNodeAt(viewCentre(), 'process', true, true); }
