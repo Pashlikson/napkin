@@ -12,5 +12,5 @@ window.__napkin = Object.freeze({
   routes: () => [...routes].map(([id, r]) => ({ id, pts: r.pts, label: r.label })),
   sizes: () => tab().nodes.map(n => ({ id: n.id, ...rectOf(n) })),
   mermaid: () => toMermaid(tab()), svg: () => toSvg(tab()).xml,
-  editing: () => !!editor
+  editing: () => !!editor, version: VERSION
 });

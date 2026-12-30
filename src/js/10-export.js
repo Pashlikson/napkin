@@ -57,9 +57,10 @@ async function toPng(v) {
 function exportMermaid() { const t = exportTab(); if (t) download(fileName(t.title) + '.mmd', toMermaid(t), 'text/plain;charset=utf-8'); }
 function exportSvg() { const t = exportTab(); if (t) download(fileName(t.title) + '.svg', toSvg(t).xml, 'image/svg+xml'); }
 async function exportPng() {
-  const t = exportTab(); if (!t) return;
+  const t = exportTab(), ep = epoch; if (!t) return;
   try {
-    const r = await toPng(toSvg(t)); download(fileName(t.title) + '.png', r.blob);
+    const r = await toPng(toSvg(t)); if (ep !== epoch) return; // дані вже очищено
+    download(fileName(t.title) + '.png', r.blob);
     if (r.scale < 2) toast(`Large sketch: PNG saved at ${r.scale.toFixed(2)}× instead of 2×`);
   } catch (err) { toast('PNG export failed. Try SVG', true); }
 }
@@ -75,7 +76,8 @@ const mdFence = text => '```mermaid\n' + text.trimEnd() + '\n```\n';
 async function copyMermaid(markdown) {
   const t = exportTab(); if (!t) return;
   const raw = toMermaid(t), text = markdown ? mdFence(raw) : raw, what = markdown ? 'Mermaid (Markdown)' : 'Raw Mermaid';
-  if (await copyText(text)) return toast(what + ' copied');
+  const ep = epoch, ok = await copyText(text); if (ep !== epoch) return;
+  if (ok) return toast(what + ' copied');
   showDialog(close => {
     const ta = h('textarea', { readonly: true, 'data-focus': true, 'aria-label': 'Mermaid source' }); ta.value = text; ta.addEventListener('focus', () => ta.select());
     return [h('h2', { text: 'Copy ' + what }), h('p', { text: 'The browser blocked the clipboard. Press Ctrl+C to copy the selected text' + (markdown ? ', already wrapped in a ```mermaid block' : '') + '. Download saves a plain .mmd file.' }), ta,
