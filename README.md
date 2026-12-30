@@ -148,7 +148,7 @@ npm install --no-save mermaid@11
 python tests/run_all.py --mermaid node_modules/mermaid/dist/mermaid.min.js
 ```
 
-Add `--channel msedge` to run the suite in Edge. `ALL PASS` means that every check listed in `tests/required_checks.txt` ran and passed. Labels such as `G01` and `FIX-01` are the project's acceptance checks; the latest results are in [docs/QA.md](docs/QA.md). Some checks read an earlier build from Git, so use a full clone. To refresh the images in this README, run `python tests/make_screenshots.py`.
+Add `--channel msedge` to run the suite in Edge. Add `--jobs 3` if the computer is short of memory. `ALL PASS` means that every check listed in `tests/required_checks.txt` ran and passed. Labels such as `G01` and `FIX-01` are the project's acceptance checks; the latest results are in [docs/QA.md](docs/QA.md). Some checks read an earlier build from Git, so use a full clone. To refresh the images in this README, run `python tests/make_screenshots.py`.
 
 Napkin is tested in desktop Chrome and Edge on Windows. See the [known limitations](docs/TECH_DEBT.md) and the [roadmap](docs/TO_DO.md).
 

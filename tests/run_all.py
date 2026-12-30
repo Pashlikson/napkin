@@ -4,7 +4,7 @@ ALL PASS можливий лише тоді, коли виконані й зел
 import subprocess, sys, os, pathlib, time, argparse
 from concurrent.futures import ThreadPoolExecutor
 sys.stdout.reconfigure(encoding='utf-8'); sys.dont_write_bytecode = True
-here = pathlib.Path(__file__).parent; p = argparse.ArgumentParser(); p.add_argument('--mermaid'); p.add_argument('--out'); p.add_argument('--channel', default='chrome', choices=['chrome', 'msedge']); p.add_argument('--only'); p.add_argument('--manifest', action='store_true'); o = p.parse_args()
+here = pathlib.Path(__file__).parent; p = argparse.ArgumentParser(); p.add_argument('--mermaid'); p.add_argument('--out'); p.add_argument('--channel', default='chrome', choices=['chrome', 'msedge']); p.add_argument('--only'); p.add_argument('--manifest', action='store_true'); p.add_argument('--jobs', type=int, default=max(2, (os.cpu_count() or 4) - 1), help='parallel parts; fewer need less memory'); o = p.parse_args()
 env = dict(os.environ, PYTHONIOENCODING='utf-8', PYTHONDONTWRITEBYTECODE='1', NAPKIN_CHANNEL=o.channel)
 if o.mermaid: env['NAPKIN_MERMAID'] = o.mermaid
 if o.out: env['NAPKIN_OUT'] = o.out
@@ -23,7 +23,7 @@ def report(res):
     n, code, out, t = res; print(f'== {n} ({t:.0f}s)\n{out}', flush=True); lines = [l for l in out.splitlines() if l.startswith(('PASS ', 'FAIL '))]
     if code or not lines: bad.append(n)
     for l in lines: k = f"{n.split()[0]}: {l[5:].split('  [')[0]}"; seen[k] = seen.get(k, True) and l.startswith('PASS')
-with ThreadPoolExecutor(max(2, (os.cpu_count() or 4) - 1)) as ex:
+with ThreadPoolExecutor(max(1, o.jobs)) as ex:
     for res in ex.map(one, [n for n in names if n != 'perf']): report(res)
 if 'perf' in names: report(one('perf'))
 listed = here / 'required_checks.txt'
