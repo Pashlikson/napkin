@@ -91,49 +91,82 @@ function portPoint(r, side, off = 0) {
 }
 
 const SIDES = ['r', 'l', 'b', 't'];
-function connectPorts(a, sa, b, sb, off, lane) {
-  const p = portPoint(a, sa, off), q = portPoint(b, sb, off), da = DIR[sa], db = DIR[sb], hor = da[0] !== 0;
+// Простий маршрут між двома сторонами. oa, ob: зсув уздовж сторони; lane: зсув середнього відрізка. null, якщо не вміщається
+function connectPorts(a, sa, b, sb, oa = 0, ob = 0, lane = 0) {
+  const p = portPoint(a, sa, oa), q = portPoint(b, sb, ob), da = DIR[sa], db = DIR[sb], hor = da[0] !== 0;
   // u: вісь виходу, v: поперечна
   const P = hor ? [p.x, p.y] : [p.y, p.x], Q = hor ? [q.x, q.y] : [q.y, q.x], sg = hor ? da[0] : da[1];
   const pt = (u, v) => hor ? { x: u, y: v } : { x: v, y: u };
   if (da[0] === -db[0] && da[1] === -db[1]) {
     const gap = (Q[0] - P[0]) * sg;
     if (gap < 20) return null;
-    if (Math.abs(P[1] - Q[1]) <= 6) { const v = (P[1] + Q[1]) / 2; return { pts: [pt(P[0], v), pt(Q[0], v)], cost: gap + (hor ? 0 : 20) }; }
-    const room = Math.max(0, gap / 2 - 14), shift = clamp(lane - off * Math.sign((Q[1] - P[1]) * sg), -room, room);
-    const m = (P[0] + Q[0]) / 2 + shift;
-    return { pts: [pt(P[0], P[1]), pt(m, P[1]), pt(m, Q[1]), pt(Q[0], Q[1])], cost: gap + Math.abs(P[1] - Q[1]) + (hor ? 10 : 40) };
+    if (Math.abs(P[1] - Q[1]) <= 6) { const v = (P[1] + Q[1]) / 2; return { pts: [pt(P[0], v), pt(Q[0], v)], cost: gap + (hor ? 0 : 20), room: 0 }; }
+    const room = Math.max(0, gap / 2 - 14), m = (P[0] + Q[0]) / 2 + clamp(lane, -room, room);
+    return { pts: [pt(P[0], P[1]), pt(m, P[1]), pt(m, Q[1]), pt(Q[0], Q[1])], cost: gap + Math.abs(P[1] - Q[1]) + (hor ? 10 : 40), room };
   }
   if (sa === sb) {
-    const m = (sg > 0 ? Math.max(P[0], Q[0]) : Math.min(P[0], Q[0])) + sg * (24 + off + Math.abs(off));
-    return { pts: [pt(P[0], P[1]), pt(m, P[1]), pt(m, Q[1]), pt(Q[0], Q[1])], cost: Math.abs(m - P[0]) + Math.abs(m - Q[0]) + Math.abs(P[1] - Q[1]) + 140 };
+    const m = (sg > 0 ? Math.max(P[0], Q[0]) : Math.min(P[0], Q[0])) + sg * (24 + Math.abs(lane));
+    return { pts: [pt(P[0], P[1]), pt(m, P[1]), pt(m, Q[1]), pt(Q[0], Q[1])], cost: Math.abs(m - P[0]) + Math.abs(m - Q[0]) + Math.abs(P[1] - Q[1]) + 140, room: -1 };
   }
   const c = hor ? { x: q.x, y: p.y } : { x: p.x, y: q.y };
   if ((c.x - p.x) * da[0] + (c.y - p.y) * da[1] < 14 || (c.x - q.x) * db[0] + (c.y - q.y) * db[1] < 14) return null;
-  return { pts: [p, c, q], cost: Math.abs(p.x - q.x) + Math.abs(p.y - q.y) + 70 };
+  return { pts: [p, c, q], cost: Math.abs(p.x - q.x) + Math.abs(p.y - q.y) + 70, room: 0 };
 }
-function crossings(pts, rects) {
+function crossings(pts, rects, skipA, skipB) {
   let n = 0;
   for (let i = 1; i < pts.length; i++) {
     const a = pts[i - 1], b = pts[i], x1 = Math.min(a.x, b.x), x2 = Math.max(a.x, b.x), y1 = Math.min(a.y, b.y), y2 = Math.max(a.y, b.y);
-    for (const r of rects) if (x1 < r.x + r.w - 2 && x2 > r.x + 2 && y1 < r.y + r.h - 2 && y2 > r.y + 2) n++;
+    for (const r of rects) if (x1 < r.x + r.w - 2 && x2 > r.x + 2 && y1 < r.y + r.h - 2 && y2 > r.y + 2 && r !== skipA && r !== skipB) n++;
   }
   return n;
 }
-function bestRoute(a, b, off, lane, others) {
+// Чи проходить маршрут крізь власні блоки (вихідний і вхідний відрізки торкаються їх законно)
+const selfHits = (pts, a, b) => crossings(pts.slice(1), [a]) + crossings(pts.slice(0, -1), [b]);
+// Обхід для вручну вибраних сторін, які простий маршрут не з'єднує
+function detour(a, sa, b, sb, oa = 0, ob = 0) {
+  const p = portPoint(a, sa, oa), q = portPoint(b, sb, ob), k = 24, u = union([a, b]);
+  const stub = (c, side, o) => { // виступ від блока; коротший, якщо сусід впритул
+    const [dx, dy] = DIR[side], faces = dx ? c.y > o.y - 8 && c.y < o.y + o.h + 8 : c.x > o.x - 8 && c.x < o.x + o.w + 8;
+    const d = dx ? (dx > 0 ? o.x - c.x : c.x - o.x - o.w) : dy > 0 ? o.y - c.y : c.y - o.y - o.h, l = faces && d > 0 ? Math.min(k, d / 2) : k;
+    return { x: c.x + dx * l, y: c.y + dy * l };
+  };
+  const P = stub(p, sa, b), Q = stub(q, sb, a);
+  const ways = [[{ x: P.x, y: Q.y }], [{ x: Q.x, y: P.y }]];
+  for (const y of [u.y - k, u.y + u.h + k, (p.y + q.y) / 2]) ways.push([{ x: P.x, y }, { x: Q.x, y }]);
+  for (const x of [u.x - k, u.x + u.w + k, (p.x + q.x) / 2]) ways.push([{ x, y: P.y }, { x, y: Q.y }]);
+  let best = null;
+  for (const w of ways) {
+    const raw = [p, P, ...w, Q, q]; let turnBack = 0, cost = 0; const pts = [raw[0]];
+    for (let i = 1; i < raw.length; i++) {
+      const c = raw[i], l = pts[pts.length - 1]; if (Math.hypot(c.x - l.x, c.y - l.y) < 0.5) continue;
+      if (pts.length > 1) { // зайві точки на прямій прибираємо, розворот на місці забороняємо
+        const m = pts[pts.length - 2], cross = (l.x - m.x) * (c.y - l.y) - (l.y - m.y) * (c.x - l.x), dot = (l.x - m.x) * (c.x - l.x) + (l.y - m.y) * (c.y - l.y);
+        if (Math.abs(cross) < 0.5) { if (dot < 0) turnBack++; else pts.pop(); }
+      }
+      pts.push(c);
+    }
+    for (let i = 1; i < pts.length; i++) cost += Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y) + 15;
+    cost += 4000 * turnBack + 2000 * selfHits(pts, a, b);
+    if (!best || cost < best.cost) best = { pts, cost, room: 0 };
+  }
+  return best;
+}
+// Найкраща пара сторін; fa і fb: вибір користувача, якщо є
+function pickSides(a, b, fa, fb, others) {
   const cand = [];
-  for (const sa of SIDES) for (const sb of SIDES) {
-    const c = connectPorts(a, sa, b, sb, off, lane);
-    if (c) { c.cost += 2000 * crossings(c.pts, [a, b]); cand.push(c); }
+  for (const sa of fa ? [fa] : SIDES) for (const sb of fb ? [fb] : SIDES) {
+    let c = connectPorts(a, sa, b, sb);
+    if ((fa || fb) && (!c || selfHits(c.pts, a, b))) { c = detour(a, sa, b, sb); c.cost += 200; }
+    if (c) { c.sa = sa; c.sb = sb; c.cost += 2000 * selfHits(c.pts, a, b); cand.push(c); }
   }
   cand.sort((x, y) => x.cost - y.cost);
   let best = null, bc = Infinity;
   for (const c of cand) {
     if (c.cost >= bc) break;
-    const total = c.cost + 400 * crossings(c.pts, others);
+    const total = c.cost + 400 * crossings(c.pts, others, a, b);
     if (total < bc) { bc = total; best = c; }
   }
-  return best.pts;
+  return best;
 }
 const f1 = v => Math.round(v * 100) / 100;
 function roundedPath(pts, r = 6) {
@@ -178,28 +211,69 @@ function labelBox(e, pts, blocks = [], placed = []) {
   return best;
 }
 
-// Усі маршрути вкладки: Map edgeId -> { pts, d, label }
+// Усі маршрути вкладки: Map edgeId -> { pts, label }.
+// 1) пара сторін для кожної стрілки; 2) окреме місце на стороні для кожного кінця; 3) окремі доріжки для середніх відрізків
+const LANES = [0, 12, -12, 24, -24, 36, -36, 48, -48, 60, -60, 72, -72], PORT_GAP = 16;
 function routeAll(t) {
-  const rects = new Map(t.nodes.map(n => [n.id, rectOf(n)])), all = [...rects.values()];
-  const pairs = new Map(), outs = new Map(), sources = new Map();
-  for (const e of t.edges) {
-    const k = e.from < e.to ? e.from + '|' + e.to : e.to + '|' + e.from;
-    (pairs.get(k) || pairs.set(k, []).get(k)).push(e);
-    outs.set(e.from, (outs.get(e.from) || 0) + 1);
-    (sources.get(e.to) || sources.set(e.to, new Set()).get(e.to)).add(e.from);
+  const rects = new Map(t.nodes.map(n => [n.id, rectOf(n)])), all = [...rects.values()], ports = new Map(), pairs = new Map();
+  const plan = t.edges.map((e, i) => {
+    const a = rects.get(e.from), b = rects.get(e.to), c = pickSides(a, b, e.fromSide, e.toSide, all), p = { e, i, a, b, sa: c.sa, sb: c.sb, from: 0, to: 0, pair: e.from < e.to ? e.from + '|' + e.to : e.to + '|' + e.from };
+    const add = (id, side, end, o) => { const k = id + '|' + side, v = DIR[side][0] ? o.y + o.h / 2 : o.x + o.w / 2; if (!ports.has(k)) ports.set(k, []); ports.get(k).push({ p, end, v }); };
+    add(e.from, p.sa, 'from', b); add(e.to, p.sb, 'to', a);
+    if (!pairs.has(p.pair)) pairs.set(p.pair, []); pairs.get(p.pair).push(e);
+    return p;
+  });
+  const alone = new Set();
+  for (const list of ports.values()) {
+    if (list.length === 1) { alone.add(list[0].p.i + list[0].end); continue; }
+    list.sort((x, y) => x.v - y.v || x.p.i - y.p.i);
+    const { p, end } = list[0], r = end === 'from' ? p.a : p.b, len = DIR[end === 'from' ? p.sa : p.sb][0] ? r.h : r.w;
+    const wide = list.some(o => { const q = pairs.get(o.p.pair); return q.length > 1 && q.some(e => e.label); });
+    const gap = Math.min(wide ? 22 : PORT_GAP, len * 0.7 / (list.length - 1));
+    list.forEach((o, i) => { o.p[o.end] = (i - (list.length - 1) / 2) * gap; });
   }
-  const res = new Map();
-  for (const list of pairs.values()) {
-    const step = list.length > 1 && list.some(e => e.label) ? 22 : 14;
-    list.forEach((e, i) => {
-      const a = rects.get(e.from), b = rects.get(e.to);
-      // Окремі «доріжки» джерел, коли віяла перетинаються в одному каналі
-      const src = sources.get(e.to), busy = src.size > 1 && [...src].some(x => outs.get(x) > 1);
-      const lane = busy ? (((Math.round((a.y + a.h / 2) / 100) % 3) + 3) % 3 - 1) * 13 : 0;
-      const pts = bestRoute(a, b, (i - (list.length - 1) / 2) * step, lane, all.filter(r => r !== a && r !== b));
-      res.set(e.id, { pts, label: null });
-    });
+  for (const p of plan) { // самотній кінець підлаштовується під сусідній, щоб не було дрібної сходинки
+    const one = alone.has(p.i + 'from'), two = alone.has(p.i + 'to'), da = DIR[p.sa], db = DIR[p.sb];
+    if (one === two || da[0] !== -db[0] || da[1] !== -db[1]) continue;
+    const ax = da[0] ? 'y' : 'x', d = portPoint(p.a, p.sa, p.from)[ax] - portPoint(p.b, p.sb, p.to)[ax];
+    if (Math.abs(d) <= 24) { if (one) p.from -= d; else p.to += d; }
   }
+  // Розкладені відрізки лежать у смугах по 128 px, тож кожен порівнюється лише з близькими
+  const res = new Map(), H = new Map(), V = new Map(), band = v => Math.floor(v / 128);
+  const put = g => { const m = g.hor ? H : V, k = band(g.c); if (!m.has(k)) m.set(k, []); m.get(k).push(g); };
+  const cut = g => { const l = (g.hor ? H : V).get(band(g.c)); l.splice(l.indexOf(g), 1); };
+  const segs = pts => { const o = []; for (let i = 1; i < pts.length; i++) { const a = pts[i - 1], b = pts[i], hor = Math.abs(a.y - b.y) < 0.5; o.push(hor ? { hor, c: a.y, lo: Math.min(a.x, b.x), hi: Math.max(a.x, b.x) } : { hor, c: a.x, lo: Math.min(a.y, b.y), hi: Math.max(a.y, b.y) }); } return o; };
+  const clash = list => {
+    let v = 0;
+    for (const g of list) {
+      const same = g.hor ? H : V, other = g.hor ? V : H;
+      for (let k = band(g.c - 7), z = band(g.c + 7); k <= z; k++) for (const q of same.get(k) || []) if (Math.abs(q.c - g.c) < 7) { const l = Math.min(q.hi, g.hi) - Math.max(q.lo, g.lo); if (l > 1) v += 60 + l; }
+      for (let k = band(g.lo), z = band(g.hi); k <= z; k++) for (const q of other.get(k) || []) if (q.c > g.lo + 1 && q.c < g.hi - 1 && g.c > q.lo + 1 && g.c < q.hi - 1) v += 12;
+    }
+    return v;
+  };
+  const place = p => {
+    const fixed = p.e.fromSide || p.e.toSide; let best = null, score = Infinity;
+    for (const lane of LANES) {
+      let c = connectPorts(p.a, p.sa, p.b, p.sb, p.from, p.to, lane);
+      if (!c || (fixed && selfHits(c.pts, p.a, p.b))) c = detour(p.a, p.sa, p.b, p.sb, p.from, p.to);
+      if (lane && (c.room === -1 ? lane < 0 : Math.abs(lane) > c.room)) continue;
+      const list = segs(c.pts), near = clash(list); if (near + Math.abs(lane) * 0.3 >= score) continue;
+      const bump = near + 400 * crossings(c.pts, all, p.a, p.b), v = Math.abs(lane) * 0.3 + bump;
+      if (v < score) { score = v; best = { pts: c.pts, list, bump }; }
+      if (!c.room || !bump) break; // нема куди зсувати або вже ідеально
+    }
+    best.list.forEach(put);
+    p.route = best;
+  };
+  const span = p => Math.abs(p.a.x - p.b.x) + Math.abs(p.a.y - p.b.y);
+  const order = plan.slice().sort((x, y) => span(x) - span(y) || x.i - y.i); // короткі першими: у них менше вибору
+  order.forEach(place);
+  for (const p of order) { // друга спроба для конфліктів, коли всі сусіди вже на місцях
+    p.route.list.forEach(cut);
+    if (p.route.bump >= 400 || clash(p.route.list)) place(p); else p.route.list.forEach(put);
+  }
+  for (const p of plan) res.set(p.e.id, { pts: p.route.pts, label: null });
   const placed = [];
   for (const e of t.edges) if (e.label) { const r = res.get(e.id); r.label = labelBox(e, r.pts, all, placed); placed.push(r.label); }
   return res;
@@ -218,6 +292,19 @@ function badgePos(n) {
   return n.kind === 'decision' ? { x: z.w / 4 - 9, y: z.h / 4 - 9 } : { x: 10, y: n.kind === 'database' ? -6 : -9 };
 }
 
+// Найближче вільне місце для незалежного блока; рамки груп теж зайняті, щоб блок не здавався їхнім учасником
+function nearestFree(r, skip) {
+  const t = tab(), map = new Map(t.nodes.map(n => [n.id, n]));
+  const list = t.nodes.filter(n => n.id !== skip).map(n => ({ r: rectOf(n), m: GAP_Y - 1 })).concat(t.groups.map(g => ({ r: groupRect(g, map), m: 15 })));
+  const free = q => !list.some(o => overlap(q, o.r, Math.min(o.m, 24), o.m));
+  if (free(r)) return r;
+  const step = 20;
+  for (let k = 1, best = null, bd = Infinity; ; k++) {
+    if (best && k * step >= bd) return best;
+    const tryAt = (i, j) => { const d = Math.hypot(i, j) * step; if (d >= bd - 0.01) return; const q = { ...r, x: r.x + i * step, y: r.y + j * step }; if (free(q)) { bd = d; best = q; } };
+    for (let i = 0; i <= k; i++) { for (const q of i ? [i, -i] : [0]) { tryAt(q, k); tryAt(k, q); tryAt(-k, q); tryAt(q, -k); } }
+  }
+}
 // Найближче вільне місце в тому ж стовпці
 function freeSpot(r, skip, step = 1) {
   const list = tab().nodes.filter(n => n.id !== skip).map(rectOf);
