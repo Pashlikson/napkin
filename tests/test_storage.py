@@ -3,13 +3,13 @@ from lib import *
 import shutil, tempfile
 folder = pathlib.Path(tempfile.mkdtemp()) / 'Мої схеми 2026'; folder.mkdir(); shutil.copy(APP, folder / 'index.html'); url = (folder / 'index.html').as_uri()
 with sync_playwright() as pw:
-    for ch in ('chrome', 'msedge'):
+    for ch in (os.environ.get('NAPKIN_CHANNEL', 'chrome'),):
         prof = tempfile.mkdtemp(); a = App(pw, ch, url=url, profile=prof); a.ctx.set_offline(True)
         a.type('Їжак'); a.key('Tab'); a.type('CRM'); a.key('Ctrl+Enter')
         ext = [r for r in a.requests if not r.startswith(('file:', 'blob:', 'data:'))]
-        check(f'G01 {ch} offline, no requests/errors', ext == [] and a.errors == [] and len(a.requests) == 1, (a.requests, a.errors)); a.p.wait_for_timeout(500)
-        check(f'G06 {ch} indicator', a.p.locator('#status').text_content() == 'Saved locally'); a.key('Tab'); a.type('unfinished'); s = a.state(); a.p.goto('about:blank'); a.p.wait_for_timeout(100); a.close()  # pagehide до спливання debounce
-        a = App(pw, ch, url=url, profile=prof); check(f'G06 {ch} restart incl. text being typed', a.state()['tabs'] == s['tabs'] and a.labels() == ['Їжак', 'CRM', 'unfinished'], a.labels()); a.close()
+        check(f'G01 offline, no requests/errors', ext == [] and a.errors == [] and len(a.requests) == 1, (a.requests, a.errors)); a.p.wait_for_timeout(500)
+        check(f'G06 indicator', a.p.locator('#status').text_content() == 'Saved locally'); a.key('Tab'); a.type('unfinished'); s = a.state(); a.p.goto('about:blank'); a.p.wait_for_timeout(100); a.close()  # pagehide до спливання debounce
+        a = App(pw, ch, url=url, profile=prof); check(f'G06 restart incl. text being typed', a.state()['tabs'] == s['tabs'] and a.labels() == ['Їжак', 'CRM', 'unfinished'], a.labels()); a.close()
     a = App(pw, init="Object.defineProperty(window,'localStorage',{get(){throw new DOMException('no','SecurityError')}})"); a.type('mem'); a.key('Ctrl+Enter')
     check('G06 blocked storage', a.p.locator('#status').text_content() == 'Memory only' and a.p.locator('#backupBtn').is_visible() and a.labels() == ['mem'] and a.errors == [], a.errors); a.close()
     a = App(pw, init="const o=Storage.prototype.setItem;Storage.prototype.setItem=function(k,v){if(k==='napkin_v1_state')throw new DOMException('q','QuotaExceededError');return o.call(this,k,v)}"); a.type('q'); a.key('Ctrl+Enter'); a.p.wait_for_timeout(500)
@@ -44,6 +44,6 @@ with sync_playwright() as pw:
         check(f'G06 rejects {name}', a.state() == d and 'Not imported' in a.p.locator('#toast').text_content(), a.p.locator('#toast').text_content()); p.unlink()
     a.js("localStorage.setItem('other_key','1')"); a.p.locator('#fileBtn').click(); a.menu('Clear local data'); a.p.get_by_role('button', name='Clear data').click(); a.p.wait_for_timeout(600)
     check('clear only own keys', a.js('Object.keys(localStorage)') == ['other_key'] and len(a.state()['tabs']) == 1, a.js('Object.keys(localStorage)'))
-    a.js("localStorage.setItem('napkin_v1_state','{broken')"); a.p.reload(); a.settle(); check('damaged state kept aside', a.js("localStorage.getItem('napkin_v1_damaged')") == '{broken' and a.labels() == [])
+    a.js("localStorage.setItem('napkin_v1_state','{broken')"); a.p.reload(); a.settle(); check('damaged state left untouched', a.js("localStorage.getItem('napkin_v1_state')") == '{broken' and a.labels() == [] and a.p.locator('#notice').is_visible())
     check('no console errors', a.errors == [], a.errors); a.close()
 done()

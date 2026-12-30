@@ -47,11 +47,16 @@ with sync_playwright() as pw:
     mm = os.environ.get('NAPKIN_MERMAID')
     if not mm: check('G08 mermaid render (NAPKIN_MERMAID not set)', False)
     else:
-        b = pw.chromium.launch(channel='chrome'); q = b.new_page(viewport=dict(width=1500, height=900)); (OUT / 'mm.html').write_text('<!DOCTYPE html><meta charset=utf-8><body><div id=o></div>', 'utf-8'); q.goto((OUT / 'mm.html').as_uri()); q.add_script_tag(path=mm)
+        b = pw.chromium.launch(channel=os.environ.get('NAPKIN_CHANNEL', 'chrome')); q = b.new_page(viewport=dict(width=1500, height=900)); (OUT / 'mm.html').write_text('<!DOCTYPE html><meta charset=utf-8><body><div id=o></div>', 'utf-8'); q.goto((OUT / 'mm.html').as_uri()); q.add_script_tag(path=mm)
         for name, src, n, e in (('A', ma, 10, 12), ('B', mb, 10, 8)):
-            r = q.evaluate("async s=>{mermaid.initialize({startOnLoad:false});await mermaid.parse(s);const r=await mermaid.render('m'+Date.now(),s);o.innerHTML=r.svg;return {n:[...o.querySelectorAll('.node')].map(x=>x.textContent.trim()),e:o.querySelectorAll('.edgePaths path').length,l:[...o.querySelectorAll('.edgeLabel')].map(x=>x.textContent.trim()).filter(Boolean),g:[...o.querySelectorAll('.cluster')].map(x=>x.textContent.trim()),img:o.querySelectorAll('img').length}}", src)
+            r = q.evaluate("async s=>{mermaid.initialize({startOnLoad:false});await mermaid.parse(s);const r=await mermaid.render('m'+Date.now(),s);o.innerHTML=r.svg;return {n:[...o.querySelectorAll('.node')].map(x=>x.textContent.trim()),e:o.querySelectorAll('.edgePaths path').length,l:[...o.querySelectorAll('.edgeLabel')].map(x=>x.textContent.trim()).filter(Boolean),ids:[...o.querySelectorAll('.edgePaths path')].map(x=>x.id),st:[...o.querySelectorAll('.node')].map(x=>[x.textContent.trim(),(/\\bst(\\w+)/.exec(x.getAttribute('class'))||[])[1]||'Current']),g:[...o.querySelectorAll('.cluster')].map(x=>x.textContent.trim()),img:o.querySelectorAll('img').length}}", src)
             q.screenshot(path=str(OUT / f'mermaid-{name}.png')); check(f'G08 mermaid {name} counts', (len(r['n']), r['e'], r['img']) == (n, e, 0), r)
+            import re
+            if name == 'A':
+                lab = dict(re.findall(r'(n\d+)\["(.+?)"\]', src)); got = sorted((lab[x], lab[y]) for x, y in (re.search(r'(n\d+)_(n\d+)_\d+$', i).groups() for i in r['ids'])); check('G08 A: rendered directions match exactly', got == A_LINKS, got)
             if name == 'B':
+                ST = ['Current', 'Problem', 'Proposed', 'Unknown', 'External', 'Automation']; nm = lambda s: ''.join(s.split()); check('G08 statuses survive', {nm(k): v for k, v in r['st']} == {nm(('Note: ' if z['kind'] == 'note' else '') + z['label']): ST[z['status']] for z in doc_b()['tabs'][0]['nodes']}, r['st'])
+                lb = [n['id'] for n in doc_b()['tabs'][0]['nodes']]; got = sorted(re.search(r'(n\d+)_(n\d+)_\d+$', i).groups() for i in r['ids']); check('G08 B: rendered directions match', got == sorted((f"n{lb.index(z['from']) + 1}", f"n{lb.index(z['to']) + 1}") for z in doc_b()['tabs'][0]['edges']), got)
                 norm = lambda s: ''.join(s.split()); want = {norm(('Note: ' if z['kind'] == 'note' else '') + z['label']) for z in doc_b()['tabs'][0]['nodes']}; got = {norm(z) for z in r['n']}
                 check('G08 labels survive', want == got, (want - got, got - want)); check('G08 edge labels', {norm(z['label']) for z in doc_b()['tabs'][0]['edges'] if z['label']} == {norm(z) for z in r['l']}, r['l']); check('G08 subgraph title', r['g'] == ['Оплата "end" [1]'], r['g'])
         b.close()
