@@ -15,7 +15,7 @@ with sync_playwright() as pw:
     a.key('Tab'); a.type('xx'); a.key('Escape'); check('esc removes new', a.labels() == ['Ґанок'] and a.js('__napkin.history().undo') == 1)
     a.key('F2'); a.key('Ctrl+a'); a.key('Backspace'); a.key('Enter'); check('empty edit reverts', a.labels() == ['Ґанок'])
     a.key('F2'); a.type('Рядок\nдва'); a.key('Ctrl+Enter'); check('multiline', a.labels() == ['Рядок\nдва'], a.labels())
-    a.key('Escape'); a.type('фв'); check('typing on non-empty makes nothing', len(a.labels()) == 1)
+    a.type('йц'); check('letters with a selection are commands, not text', len(a.labels()) == 1); a.key('Escape')
     a.key('?', code='Digit7'); check('help', a.js("document.getElementById('dlg').open")); a.key('Escape'); a.settle(); check('help closed', not a.js("document.getElementById('dlg').open"))
     a.key('Alt+n'); a.key('?'); a.settle(); a.key('Escape'); a.type('Після'); a.key('Ctrl+Enter'); check('first char right after dialog', a.labels() == ['Після'], a.labels())
     # пріоритет IME
@@ -42,7 +42,7 @@ with sync_playwright() as pw:
     a.key('Alt+n'); t = time.time(); build_a(a)
     for s, d in (('Pay', 'Notify'), ('Stock', 'Log'), ('Stock', 'Notify'), ('Tasks', 'Notify')):
         a.click(s); a.key('c'); a.click(d)
-    check('A links', a.links() == A_LINKS, a.links()); a.key('f'); a.settle(); a.shot('a.png')
+    check('A links', a.links() == A_LINKS, a.links()); a.ctxmenu('f'); a.settle(); a.shot('a.png')
     r = a.js('__napkin.sizes()'); check('A no overlap', not any(p['x'] < q['x'] + q['w'] and q['x'] < p['x'] + p['w'] and p['y'] < q['y'] + q['h'] and q['y'] < p['y'] + p['h'] for i, p in enumerate(r) for q in r[i + 1:]))
     check('no console errors', a.errors == [], a.errors); a.close()
 done()

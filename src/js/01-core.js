@@ -1,4 +1,5 @@
 // Константи, DOM-утиліти, іконки
+const VERSION = '@VERSION@'; // версія застосунку; версія схеми даних окрема (validateDoc)
 const NS = 'http://www.w3.org/2000/svg';
 const SANS = "'Segoe UI Variable Text','Segoe UI',system-ui,sans-serif";
 const MONO = "Consolas,'JetBrains Mono',monospace";

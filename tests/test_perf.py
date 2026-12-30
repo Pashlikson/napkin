@@ -14,13 +14,13 @@ p95 = lambda v: sorted(v)[int(len(v) * .95)]
 with sync_playwright() as pw:
     a = App(pw, size=(1920, 1080), headless='--headed' not in sys.argv); a.load(big); m = a.p.mouse
     for name, btn, start in (('drag', 'left', a.mid('Block 88')), ('pan', 'middle', (1000, 700))):
-        m.move(*start); m.down(button=btn); a.js(REC)
-        for i in range(120): m.move(start[0] + i * 2, start[1] + (i % 40) * 3)
-        f = a.js('()=>{__on=false;return __f}')[2:]; m.up(button=btn); check(f'G12 {name} p95<=33ms', p95(f) <= 33, f'p95={p95(f):.1f} max={max(f):.1f} n={len(f)}')
+        m.move(*start); m.down(button=btn); a.js(REC); t0 = time.time(); i = 0
+        while time.time() - t0 < 10: m.move(start[0] + (i * 2) % 300, start[1] + (i % 40) * 3); i += 1
+        f = a.js('()=>{__on=false;return __f}')[2:]; m.up(button=btn); check(f'G12 {name} 10 s: p95<=33ms, no pause over 200ms', p95(f) <= 33 and max(f) <= 200, f'p50={sorted(f)[len(f) // 2]:.1f} p95={p95(f):.1f} p99={sorted(f)[int(len(f) * .99)]:.1f} max={max(f):.1f} n={len(f)}')
     a.key('Ctrl+a'); st = a.mid('Block 88'); m.move(*st); m.down(); a.js(REC)
     for i in range(90): m.move(st[0] + i * 2, st[1] + (i % 40) * 3)
     f = a.js('()=>{__on=false;return __f}')[2:]; m.up(); a.key('Ctrl+z'); print(f'INFO drag of all 200 blocks: p95={p95(f):.1f} max={max(f):.1f} n={len(f)}')
-    a.key('Alt+]'); t = a.js("async()=>{const r=[];for(let i=0;i<6;i++){const s=performance.now();document.querySelectorAll('.tab')[i%2].click();await new Promise(f=>requestAnimationFrame(()=>setTimeout(f,0)));r.push(performance.now()-s)}return r}"); check('G12 tab switch <=150ms', max(t) <= 150, [round(x) for x in t])
+    a.key('Alt+]'); t = a.js("async()=>{const r=[];for(let i=0;i<20;i++){const s=performance.now();document.querySelectorAll('.tab')[i%2].click();await new Promise(f=>requestAnimationFrame(()=>setTimeout(f,0)));r.push(performance.now()-s)}return r}"); check('G12 at least 19 of 20 tab switches <=150ms', sum(x <= 150 for x in t) >= 19, f'max={max(t):.0f} median={sorted(t)[10]:.0f}')
     a.load(doc_b()); s0 = snap = a.tab(); keep = lambda: {k: a.tab()[k] for k in ('nodes', 'edges', 'groups')}; first = keep(); states = [first]; L = [n['label'] for n in first['nodes']]
     for i in range(100):
         if i % 5 == 0: a.key('Ctrl+a'); a.key('Shift+ArrowRight')

@@ -4,8 +4,10 @@ let lastMove = null, spaceDown = false, lastClick = { t: 0 }, portClick = null; 
 
 document.addEventListener('keydown', e => {
   if (e.isComposing || e.keyCode === 229 || dlg.open) return;
+  if (tabDrag && tabDrag.on) { e.preventDefault(); if (e.key === 'Escape') endTabDrag(false); return; }
   if (menuEl) return menuKey(e);
-  const el = e.target;
+  const el = e.target, tabCmd = !gesture && tabCommand(e);
+  if (tabCmd) { e.preventDefault(); if (!e.repeat || tabCmd === 'tabPrev' || tabCmd === 'tabNext') run(tabCmd); return; }
   if (el !== ed && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA')) return;
   if (editor) { document.body.classList.add('kbd'); return editorKey(e); }
   if (gesture) { if (e.key === 'Escape') { e.preventDefault(); cancelGesture(); } else if (!e.ctrlKey && e.key !== 'Alt') e.preventDefault(); return; }
@@ -33,8 +35,8 @@ function canvasKey(e) {
   }
   if (e.key === ' ' && !e.ctrlKey && !e.altKey) { e.preventDefault(); if (!spaceDown) { spaceDown = true; updateChrome(); } return; }
   const altGr = e.getModifierState('AltGraph') || (e.ctrlKey && e.altKey), printable = e.key.length === 1 && ((!e.ctrlKey && !e.altKey && !e.metaKey) || altGr);
-  // На порожньому полотні символ іде прямо в textarea і створює перший вузол
-  if (!tab().nodes.length && (printable || e.key === 'Dead') && e.key !== '?') { if (linking) stopLinking(); return; }
+  // Без виділення символ іде прямо в textarea і починає новий блок
+  if ((printable || e.key === 'Dead') && e.key !== '?' && canStartTyping()) { if (linking) stopLinking(); return; }
   if (e.key === 'Escape') { e.preventDefault(); select(); if (tool === 'hand') tool = 'select'; flush(); return; }
   if (arrow && !e.ctrlKey && !e.altKey && !e.metaKey) { e.preventDefault(); e.shiftKey ? nudge(arrow[0] * SNAP, arrow[1] * SNAP, e.repeat) : navigate(...arrow); return; }
   if (digit && plain && digit[1] >= 1 && digit[1] <= 5 && selNodes().length) { e.preventDefault(); setKind(KINDS[digit[1] - 1]); return; }
@@ -93,9 +95,10 @@ view.addEventListener('pointermove', e => {
   if (gesture) { schedule(); return; }
   if (linking) { schedule(); return; }
   const T = targetOf(e.target), id = T.port ? T.of : T.node;
-  if (id !== hoverId && !editor) { hoverId = id; schedule(); }
+  const eid = id ? null : T.edge;
+  if ((id !== hoverId || eid !== hoverEdge) && !editor) { hoverId = id; hoverEdge = eid; schedule(); }
 });
-view.addEventListener('pointerleave', () => { if (hoverId && !gesture) { hoverId = null; schedule(); } });
+view.addEventListener('pointerleave', () => { if ((hoverId || hoverEdge) && !gesture) { hoverId = hoverEdge = null; schedule(); } });
 
 function gestureFrame() { // викликається раз на кадр перед flush
   const m = lastMove; if (!m) return;
@@ -124,9 +127,19 @@ function gestureFrame() { // викликається раз на кадр пе�
     rt().sel = x;
   } else if (g.type === 'link' || g.type === 'end') {
     const e = g.type === 'end' && edgeById(g.edge), fixed = e ? (g.end === 'to' ? e.from : e.to) : g.from;
-    aimId = hitNode(p, fixed); const to = aimId ? rectOf(nodeById(aimId)) : { x: p.x, y: p.y, w: 0, h: 0 };
-    tempPath = previewPath(fixed, to);
+    const hit = aimAt(p, fixed); aimId = hit.id; g.side = hit.side;
+    const to = aimId ? rectOf(nodeById(aimId)) : { x: p.x, y: p.y, w: 0, h: 0 }, other = e ? e[g.end === 'to' ? 'fromSide' : 'toSide'] : g.side && g.T.port;
+    tempPath = previewPath(fixed, to, other, g.side);
   }
+}
+// Ціль стрілки: блок під курсором і, якщо курсор на порту, його сторона
+function aimAt(p, skip) {
+  const id = hitNode(p, skip), tol = 13 / clamp(cam.zoom, 0.6, 1.6); let side = null, best = tol, over = id;
+  for (const n of tab().nodes) if (n.id !== skip && (!id || n.id === id)) {
+    const r = rectOf(n); if (p.x < r.x - tol || p.y < r.y - tol || p.x > r.x + r.w + tol || p.y > r.y + r.h + tol) continue;
+    for (const q of SIDES) { const c = portPoint(r, q), d = Math.hypot(c.x - p.x, c.y - p.y); if (d < best) { best = d; side = q; over = n.id; } }
+  }
+  return { id: over, side };
 }
 function prepareSnap(g, ids) {
   g.box = union(g.items.map(i => rectOf(nodeById(i.id))));
@@ -168,9 +181,9 @@ view.addEventListener('pointerup', e => {
     lastClick = { t: 0 };
     if (g.type === 'move') txnCommit();
     else if (g.type === 'link') {
-      if (aim) { select([g.from]); connect(g.from, aim); }
+      if (aim) { select([g.from]); connect(g.from, aim, g.side && g.T.port, g.side); } // сторони фіксує лише кидок точно на порт
       else if (!hitNode(p)) dropNew(g.from, p);
-    } else if (g.type === 'end' && aim) changeEdges([g.edge], q => { q[g.end] = aim; });
+    } else if (g.type === 'end' && aim) changeEdges([g.edge], q => { q[g.end] = aim; setSide(q, g.end, g.side); });
     flush(); return;
   }
   click(g, e, p); flush();
@@ -209,7 +222,7 @@ function menuAtSelection() {
   const x = rt().sel, b = view.getBoundingClientRect(), at = (wx, wy) => { const q = toScreen(wx, wy); return [q.x + b.left, q.y + b.top]; };
   if (x.group) { const r = groupRect(groupById(x.group), new Map(tab().nodes.map(n => [n.id, n]))); groupMenu(x.group, ...at(r.x + 12, r.y + 20)); }
   else if (x.nodes.size) { const r = rectOf(nodeById([...x.nodes][0])); nodeMenu(...at(r.x + r.w, r.y + r.h / 2)); }
-  else if (x.edges.size) { const p = routes.get([...x.edges][0]).pts[1]; edgeMenu([...x.edges][0], ...at(p.x, p.y)); }
+  else if (x.edges.size) { const p = routes.get([...x.edges][0]).pts, m = p[p.length >> 1]; edgeMenu([...x.edges][0], ...at((p[0].x + m.x) / 2, (p[0].y + m.y) / 2)); }
   else canvasMenu(b.left + b.width / 2, b.top + b.height / 2);
 }
 

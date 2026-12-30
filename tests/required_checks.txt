@@ -1,0 +1,599 @@
+docs: build: LF line endings only
+docs: build: no external resources
+docs: build: two runs are identical and equal to index.html
+docs: docs: every shortcut of a command is in README
+docs: docs: relative links exist
+docs: version: VERSION, page metadata, code and changelog agree
+drafts: FIX-01 Back does not return cleared sketches to storage
+drafts: FIX-01 Help open: no conflict
+drafts: FIX-01 a draft that has grown is not taken by an old button
+drafts: FIX-01 a tab name being typed is not interrupted
+drafts: FIX-01 a window without own work does not claim any
+drafts: FIX-01 and is offered (equal)
+drafts: FIX-01 and is offered (save)
+drafts: FIX-01 back button after clearing (completed)
+drafts: FIX-01 cancelled edit without changes: follows, no conflict
+drafts: FIX-01 clearing missed without locks (completed)
+drafts: FIX-01 confirming an old discard keeps newer work
+drafts: FIX-01 connecting stops when the block is gone
+drafts: FIX-01 discard of a grown draft (completed)
+drafts: FIX-01 draft of a conflicted window is offered
+drafts: FIX-01 follows after Help is closed
+drafts: FIX-01 missed intermediate saves (completed)
+drafts: FIX-01 no locks: zoom does not bring cleared data back
+drafts: FIX-01 offer disappears (completed)
+drafts: FIX-01 offer goes away once the owner has saved
+drafts: FIX-01 offered draft grows (completed)
+drafts: FIX-01 page came back from the back/forward cache
+drafts: FIX-01 resumed draft grows (equal) (completed)
+drafts: FIX-01 resumed draft grows (save) (completed)
+drafts: FIX-01 resumed draft that has grown survives (equal)
+drafts: FIX-01 resumed draft that has grown survives (save)
+drafts: FIX-01 the typed name is kept
+drafts: FIX-01 then all of it is added
+drafts: FIX-01 untouched but busy window (completed)
+drafts: FIX-08 and it opens on the next click
+drafts: FIX-08 newer unsaved work is not dropped
+drafts: FIX-08 recovery draft grows (completed)
+export: E opens Export
+export: E, C copies Markdown
+export: E, C in Ukrainian layout
+export: G08 A: rendered directions match exactly
+export: G08 B: rendered directions match
+export: G08 edge labels
+export: G08 execCommand fallback
+export: G08 labels survive
+export: G08 manual fallback: Copy Mermaid (Markdown)
+export: G08 manual fallback: Copy raw Mermaid
+export: G08 mermaid A counts
+export: G08 mermaid B counts
+export: G08 statuses survive
+export: G08 subgraph title
+export: G09 PNG 2x
+export: G09 nothing clipped
+export: G09 same at 25% and 300%
+export: G09 standalone
+export: G10 A has no secret
+export: G10 PNG while switching tab
+export: G10 mermaid isolated
+export: G10 no HTML injected
+export: copy Markdown
+export: copy raw
+export: edge labels do not cover each other
+export: fallback file stays raw
+export: filename
+export: no console errors
+export: text inside shapes
+fuzz: G07 fuzz seed 11: 300 actions keep every invariant
+fuzz: G07 fuzz seed 11: state survives reload
+fuzz: G07 fuzz seed 22: 300 actions keep every invariant
+fuzz: G07 fuzz seed 22: state survives reload
+fuzz: G07 fuzz seed 33: 300 actions keep every invariant
+fuzz: G07 fuzz seed 33: state survives reload
+fuzz: G07 fuzz seed 44: 300 actions keep every invariant
+fuzz: G07 fuzz seed 44: state survives reload
+fuzz: G07 fuzz seed 55: 300 actions keep every invariant
+fuzz: G07 fuzz seed 55: state survives reload
+gates: G01 file (completed)
+gates: G01 file: only index.html, edits and exports offline
+gates: G01 http (completed)
+gates: G01 http: only index.html, edits and exports offline
+gates: G04 exports by mouse
+gates: G04 mouse only (completed)
+gates: G04 port dragged into empty space
+gates: G04 reopen by mouse
+gates: G04 scheme A with the mouse only
+gates: G04 tab menu by mouse
+gates: G09 PNG limits (completed)
+gates: G09 square: user is told about the smaller scale
+gates: G09 square: within 8192 px and 32 MP, proportions kept, decodes
+gates: G09 wide: user is told about the smaller scale
+gates: G09 wide: within 8192 px and 32 MP, proportions kept, decodes
+gates: G10 Save all tabs holds open tabs only
+gates: G10 isolation (completed)
+gates: G10 other tab never leaks into SVG, .mmd, .napkin.json, clipboard
+gates: no errors 1
+gates: no errors 2
+input: FIX-06 Help and README agree
+input: FIX-06 empty sketch is not exported
+input: FIX-06 empty sketch: items disabled
+input: FIX-06 en E, C copies Markdown
+input: FIX-06 en E, M saves .mmd
+input: FIX-06 en E, P saves .png
+input: FIX-06 en E, S saves .svg
+input: FIX-06 export keys (completed)
+input: FIX-06 hints in the menu
+input: FIX-06 nothing is downloaded after Esc
+input: FIX-06 ua E, C copies Markdown
+input: FIX-06 ua E, M saves .mmd
+input: FIX-06 ua E, P saves .png
+input: FIX-06 ua E, S saves .svg
+input: FIX-07 "#tag" starts a block, others stay
+input: FIX-07 "+5" starts a block, others stay
+input: FIX-07 "-1" starts a block, others stay
+input: FIX-07 "42 штуки" starts a block, others stay
+input: FIX-07 "Connect" starts a block, others stay
+input: FIX-07 "Export" starts a block, others stay
+input: FIX-07 "Fit" starts a block, others stay
+input: FIX-07 "Status" starts a block, others stay
+input: FIX-07 "Їжак" starts a block, others stay
+input: FIX-07 "Ґанок" starts a block, others stay
+input: FIX-07 ? still opens Help
+input: FIX-07 C is a command
+input: FIX-07 Delete, Enter, arrows do not type
+input: FIX-07 Esc drops the draft
+input: FIX-07 Export without a selection: Shift+F10, E
+input: FIX-07 F is a command
+input: FIX-07 Fit without a selection: Shift+F10, F
+input: FIX-07 IME on a non-empty canvas
+input: FIX-07 Insert still works
+input: FIX-07 Tab and Enter chain as before
+input: FIX-07 empty Esc leaves no undo step
+input: FIX-07 growing block avoids neighbours
+input: FIX-07 near the visible centre
+input: FIX-07 no overlaps
+input: FIX-07 selection (completed)
+input: FIX-07 text fields unaffected
+input: FIX-07 typing (completed)
+input: FIX-07 unassigned letter with a selection does nothing
+input: FIX-07 with a selection D duplicates
+input: FIX-07 with a selection S sets status
+input: G02 cold starts (completed)
+input: G02 five cold starts: at least 4 ready within 1 s, chain correct
+input: G03 arrow key goes from an arrow to a block
+input: G03 arrow: label, direction and type
+input: G03 download .mmd received
+input: G03 download .png received
+input: G03 download .svg received
+input: G03 group and its name
+input: G03 independent block, tab switch in the middle of typing
+input: G03 no mouse (completed)
+input: G03 rename from the keyboard
+input: G03 scheme A has no overlapping blocks
+input: G03 scheme A without a mouse: exact set of links
+input: G03 shape and status
+input: no errors 1
+input: no errors 2
+keyboard: A links
+keyboard: A no overlap
+keyboard: G02 en chain
+keyboard: G02 startup <=1s
+keyboard: G02 ua chain
+keyboard: G03 en branch
+keyboard: G03 en connect
+keyboard: G03 en copy across tabs
+keyboard: G03 en cut
+keyboard: G03 en duplicate
+keyboard: G03 en duplicate refused
+keyboard: G03 en group
+keyboard: G03 en label
+keyboard: G03 en redo
+keyboard: G03 en shape+status
+keyboard: G03 en status esc
+keyboard: G03 en tab return
+keyboard: G03 en undo
+keyboard: G03 ua branch
+keyboard: G03 ua connect
+keyboard: G03 ua copy across tabs
+keyboard: G03 ua cut
+keyboard: G03 ua duplicate
+keyboard: G03 ua duplicate refused
+keyboard: G03 ua group
+keyboard: G03 ua label
+keyboard: G03 ua redo
+keyboard: G03 ua shape+status
+keyboard: G03 ua status esc
+keyboard: G03 ua tab return
+keyboard: G03 ua undo
+keyboard: IME first node
+keyboard: empty edit reverts
+keyboard: empty tab no node
+keyboard: esc removes new
+keyboard: first char AltGr Ґ
+keyboard: first char right after dialog
+keyboard: help
+keyboard: help closed
+keyboard: letters with a selection are commands, not text
+keyboard: multiline
+keyboard: new tab
+keyboard: no console errors
+keyboard: nudge 8
+keyboard: shift+tab & sibling to target
+mouse: G05 cancel keeps
+mouse: G05 confirm focus Cancel
+mouse: G05 duplicate
+mouse: G05 empty draft dropped
+mouse: G05 empty rename ignored
+mouse: G05 exact return
+mouse: G05 last close gives clean
+mouse: G05 new tab 100%
+mouse: G05 rename esc
+mouse: G05 rename trim
+mouse: G05 typed text committed
+mouse: cancelled drag
+mouse: ctx add database
+mouse: ctx edit
+mouse: ctx shape/status
+mouse: dblclick node
+mouse: edge dashed+reverse
+mouse: edge label
+mouse: group drag rigid, 1 step
+mouse: marquee
+mouse: menus in corners (1280, 720)
+mouse: menus in corners (1920, 1080)
+mouse: middle pan
+mouse: no console errors
+mouse: node+edge one step
+mouse: port drag to empty
+mouse: port drag to node
+mouse: reconnect end
+mouse: right port click
+mouse: toolbar group
+mouse: toolbar undo
+mouse: wheel zoom at cursor
+perf: G07 100 changes
+perf: G07 100 redo
+perf: G07 100 undo
+perf: G07 parallel edges apart
+perf: G12 at least 19 of 20 tab switches <=150ms
+perf: G12 drag 10 s: p95<=33ms, no pause over 200ms
+perf: G12 pan 10 s: p95<=33ms, no pause over 200ms
+perf: no console errors
+recovery: FIX-03 Cancel erases nothing
+recovery: FIX-03 Cancel keeps Paste
+recovery: FIX-03 Paste disabled after clearing
+recovery: FIX-03 Undo and Reopen bring nothing back
+recovery: FIX-03 clean document, foreign key kept
+recovery: FIX-03 clear (completed)
+recovery: FIX-03 export started before clearing is dropped
+recovery: FIX-03 late callbacks (completed)
+recovery: FIX-03 memory-only mode is honest
+recovery: FIX-03 nothing sensitive left in the page
+recovery: FIX-03 pasting from the system clipboard by hand still works
+recovery: FIX-03 pending save and open editor are cancelled
+recovery: FIX-03 refusal is reported, nothing claimed
+recovery: FIX-03 refused (completed)
+recovery: FIX-03 reload stays clean
+recovery: FIX-03 while typing (completed)
+recovery: FIX-03 work goes on after clearing
+recovery: FIX-08 Retry opens repaired data
+recovery: FIX-08 and can be added
+recovery: FIX-08 broken JSON (completed)
+recovery: FIX-08 broken JSON: Cancel keeps the original
+recovery: FIX-08 broken JSON: Reset asks, Cancel focused
+recovery: FIX-08 broken JSON: Retry changes nothing
+recovery: FIX-08 broken JSON: after Reset new work is saved
+recovery: FIX-08 broken JSON: explained
+recovery: FIX-08 broken JSON: no errors
+recovery: FIX-08 broken JSON: original not replaced by the first action
+recovery: FIX-08 broken JSON: raw data is not rendered
+recovery: FIX-08 broken JSON: recovery file is byte-identical
+recovery: FIX-08 damaged and full: no claim of a saved copy, original intact
+recovery: FIX-08 failed import 0 changes nothing
+recovery: FIX-08 failed import 1 changes nothing
+recovery: FIX-08 failed import 2 changes nothing
+recovery: FIX-08 full, read-only and unreadable are told apart
+recovery: FIX-08 full: keeps working, Backup offered
+recovery: FIX-08 import (completed)
+recovery: FIX-08 invalid contents (completed)
+recovery: FIX-08 invalid contents: Cancel keeps the original
+recovery: FIX-08 invalid contents: Reset asks, Cancel focused
+recovery: FIX-08 invalid contents: Retry changes nothing
+recovery: FIX-08 invalid contents: after Reset new work is saved
+recovery: FIX-08 invalid contents: explained
+recovery: FIX-08 invalid contents: no errors
+recovery: FIX-08 invalid contents: original not replaced by the first action
+recovery: FIX-08 invalid contents: raw data is not rendered
+recovery: FIX-08 invalid contents: recovery file is byte-identical
+recovery: FIX-08 newer version (completed)
+recovery: FIX-08 newer version: Cancel keeps the original
+recovery: FIX-08 newer version: Reset asks, Cancel focused
+recovery: FIX-08 newer version: Retry changes nothing
+recovery: FIX-08 newer version: after Reset new work is saved
+recovery: FIX-08 newer version: explained
+recovery: FIX-08 newer version: no errors
+recovery: FIX-08 newer version: original not replaced by the first action
+recovery: FIX-08 newer version: raw data is not rendered
+recovery: FIX-08 newer version: recovery file is byte-identical
+recovery: FIX-08 read-only: keeps working, Backup offered
+recovery: FIX-08 reload during recovery points to the unsaved work
+recovery: FIX-08 retry (completed)
+recovery: FIX-08 storage modes (completed)
+recovery: FIX-08 tab limit (completed)
+recovery: FIX-08 tabs beyond the readable limit are refused
+recovery: FIX-08 unreadable: keeps working, Backup offered
+recovery: FIX-08 unsaved work opens, original still intact
+recovery: FIX-08 work done meanwhile is offered
+recovery: FIX-08 work during recovery (completed)
+recovery: no errors 1
+routes: A links
+routes: FIX-10 A: every arrow has its own port place
+routes: FIX-10 A: few crossings
+routes: FIX-10 A: no merged arrows, none through blocks
+routes: FIX-10 B: no merged arrows, none through blocks
+routes: FIX-10 Reverse swaps sides
+routes: FIX-10 all 16 side pairs in 8 layouts leave and enter correctly
+routes: FIX-10 all side pairs (completed)
+routes: FIX-10 back to Auto
+routes: FIX-10 backup and import keep sides
+routes: FIX-10 blocks are not moved
+routes: FIX-10 chosen sides are used
+routes: FIX-10 copy keeps sides
+routes: FIX-10 dragging the end to another port
+routes: FIX-10 drop on a block: Auto
+routes: FIX-10 drop on a port fixes both sides
+routes: FIX-10 dropping the end on the block frees it
+routes: FIX-10 fixed sides (completed)
+routes: FIX-10 highlight (completed)
+routes: FIX-10 highlight disappears
+routes: FIX-10 highlight is not exported
+routes: FIX-10 hover shows the whole path, both ends and direction
+routes: FIX-10 invalid side is rejected
+routes: FIX-10 keyboard focus highlights too
+routes: FIX-10 ports by mouse (completed)
+routes: FIX-10 redo
+routes: FIX-10 reload keeps sides
+routes: FIX-10 route keeps out of both blocks
+routes: FIX-10 schemes A and B (completed)
+routes: FIX-10 target port lights up
+routes: FIX-10 undo restores the previous side
+routes: G09 SVG uses the fixed port
+routes: no errors 1
+routes: no errors 2
+routes: no errors 3
+routes: no errors 4
+smoke: +
+smoke: -
+smoke: 0
+smoke: Delete edge only
+smoke: Hand tool
+smoke: Insert: independent, no overlap
+smoke: L cycles
+smoke: R
+smoke: Shift+G
+smoke: Space+drag
+smoke: btn +
+smoke: btn -
+smoke: btn 100%
+smoke: btn Fit
+smoke: credit bottom left
+smoke: credit click keeps canvas focus
+smoke: credit in help, Close focused
+smoke: credit link
+smoke: credit not in exports
+smoke: delete frame keeps blocks
+smoke: delete with contents
+smoke: edge selected
+smoke: external text becomes a block
+smoke: favicon inlined
+smoke: grid/snap toggles
+smoke: group duplicate
+smoke: group rename
+smoke: group select members
+smoke: marquee passes over credit
+smoke: menu connect
+smoke: menu copy/paste
+smoke: menu cut
+smoke: menu next
+smoke: menu previous
+smoke: menu select all
+smoke: menu sibling
+smoke: menu ungroup
+smoke: no console errors
+smoke: no network requests
+smoke: pan right next to credit
+smoke: paste after menu cut
+smoke: toolbar add
+smoke: toolbar connect
+smoke: toolbar shape
+smoke: toolbar undo/redo
+smoke: undo restores group
+storage: B loaded
+storage: G01 offline, no requests/errors
+storage: G06 backup name
+storage: G06 blocked storage
+storage: G06 indicator
+storage: G06 new ids
+storage: G06 quota
+storage: G06 rejects big
+storage: G06 rejects dupid
+storage: G06 rejects edge
+storage: G06 rejects format
+storage: G06 rejects group
+storage: G06 rejects kind
+storage: G06 rejects nan
+storage: G06 rejects null
+storage: G06 rejects status
+storage: G06 rejects syntax
+storage: G06 rejects version
+storage: G06 rejects zoom
+storage: G06 restart incl. text being typed
+storage: G06 restore adds
+storage: clear only own keys
+storage: damaged state left untouched
+storage: import restores grid/snap
+storage: import shows saved zoom
+storage: import single #1: identical, active, others intact, new ids
+storage: import single #2: identical, active, others intact, new ids
+storage: imported tab survives reload
+storage: no console errors
+storage: save diagram disabled when empty, with reason
+storage: save diagram: canonical, active tab only
+storage: save diagram: name
+stress: STRESS file locks together: no script errors
+stress: STRESS file locks turns: no script errors
+stress: STRESS file locks: alternating writes keep both versions
+stress: STRESS file locks: simultaneous first writes keep both versions
+stress: STRESS file nolocks together: no script errors
+stress: STRESS file nolocks turns: no script errors
+stress: STRESS file nolocks: alternating writes keep both versions
+stress: STRESS file nolocks: simultaneous first writes keep both versions
+stress: STRESS http locks together: no script errors
+stress: STRESS http locks turns: no script errors
+stress: STRESS http locks: alternating writes keep both versions
+stress: STRESS http locks: simultaneous first writes keep both versions
+stress: STRESS http nolocks together: no script errors
+stress: STRESS http nolocks turns: no script errors
+stress: STRESS http nolocks: alternating writes keep both versions
+stress: STRESS http nolocks: simultaneous first writes keep both versions
+tabs: A selects an arrow of the block
+tabs: FIX-02 Alt+N while typing a block
+tabs: FIX-02 Alt+[ while typing: committed exactly once
+tabs: FIX-02 AltGr types a letter
+tabs: FIX-02 Ctrl+Z while typing edits text
+tabs: FIX-02 IME (completed)
+tabs: FIX-02 Ukrainian layout
+tabs: FIX-02 after a cancelled drag
+tabs: FIX-02 arrow label can be cleared
+tabs: FIX-02 arrow label committed
+tabs: FIX-02 composition is finished in its own tab
+tabs: FIX-02 dropped draft adds no undo step
+tabs: FIX-02 emptied existing label is restored
+tabs: FIX-02 empty draft and its arrow removed
+tabs: FIX-02 group name committed
+tabs: FIX-02 held Alt+N does not multiply tabs
+tabs: FIX-02 keys inside a composition are not commands
+tabs: FIX-02 state on return (completed)
+tabs: FIX-02 tab name committed on Alt+N
+tabs: FIX-02 tab name committed on Alt+]
+tabs: FIX-02 typing works after composition
+tabs: FIX-02 undo is local to the tab
+tabs: FIX-02 while typing (completed)
+tabs: FIX-02 zoom, pan, selection and undo depth return
+tabs: FIX-04 closed tab is not in a backup
+tabs: FIX-04 closed tab is not in storage
+tabs: FIX-04 closed tab is not saved
+tabs: FIX-04 closing asks, Cancel focused
+tabs: FIX-04 empty tabs do not push out a real one
+tabs: FIX-04 last close leaves a clean sketch
+tabs: FIX-04 nothing left to reopen
+tabs: FIX-04 redo too
+tabs: FIX-04 reopen (completed)
+tabs: FIX-04 reopen: place, graph, group, view, selection, undo
+tabs: FIX-04 reopened next to the clean one
+tabs: FIX-04 undo works after reopening
+tabs: FIX-05 3 px is still a click
+tabs: FIX-05 Alt+M lists every tab
+tabs: FIX-05 Alt+M while typing
+tabs: FIX-05 End goes to the last tab
+tabs: FIX-05 End on the strip
+tabs: FIX-05 Enter on the strip
+tabs: FIX-05 Enter switches
+tabs: FIX-05 Esc cancels
+tabs: FIX-05 Esc returns focus to that tab
+tabs: FIX-05 Esc returns focus to the canvas
+tabs: FIX-05 Home
+tabs: FIX-05 Move left from the keyboard
+tabs: FIX-05 Shift+F10 on a tab
+tabs: FIX-05 Shift+F10, T opens tabs
+tabs: FIX-05 Tabs from a block menu
+tabs: FIX-05 arrow moves focus along the tab strip
+tabs: FIX-05 arrows
+tabs: FIX-05 click switches
+tabs: FIX-05 cross still closes
+tabs: FIX-05 double-click still renames
+tabs: FIX-05 drag (completed)
+tabs: FIX-05 dropped in place, active tab unchanged
+tabs: FIX-05 edge scrolling reaches the first place
+tabs: FIX-05 first tab cannot move left
+tabs: FIX-05 insertion mark
+tabs: FIX-05 keyboard (completed)
+tabs: FIX-05 middle click still closes
+tabs: FIX-05 order after reload
+tabs: FIX-05 pointercancel cancels
+tabs: FIX-05 tab menu fits 1280
+tabs: FIX-05 tab menu fits 1920
+tabs: G05 200 switches change nothing
+tabs: G05 close 12, last 10 come back in LIFO order
+tabs: G05 duplicate keeps the group, new ids
+tabs: G05 history belongs to its tab
+tabs: G05 move right
+tabs: G05 order and active tab survive reload
+tabs: G05 thirty tabs (completed)
+tabs: G05 undo stays inside the tab
+tabs: G05 with 30 tabs +, tab menu and Export stay reachable
+tabs: no errors 1
+tabs: no errors 2
+tabs: no errors 3
+tabs: no errors 4
+tabs: no errors 5
+visual: G11 1280 conflict message fits
+visual: G11 1280 focus ring is visible
+visual: G11 1280 recovery message fits
+visual: G11 1280 tab list fits
+visual: G11 1920 conflict message fits
+visual: G11 1920 focus ring is visible
+visual: G11 1920 recovery message fits
+visual: G11 1920 tab list fits
+visual: G11 free canvas 1280
+visual: G11 free canvas 1920
+visual: help fits without scroll
+visual: logo fits header
+visual: no errors
+windows: FIX-01 a tab changed after the clearing is kept as a draft
+windows: FIX-01 and can continue from it
+windows: FIX-01 clear elsewhere (completed)
+windows: FIX-01 clear stays cleared (completed)
+windows: FIX-01 cleared sketches do not return through a draft
+windows: FIX-01 close before debounce keeps text
+windows: FIX-01 closing an idle stale window writes nothing
+windows: FIX-01 closing early (completed)
+windows: FIX-01 conflict message survives discarding a draft
+windows: FIX-01 copies only changed (completed)
+windows: FIX-01 delayed message (completed)
+windows: FIX-01 dialog over a new conflict (completed)
+windows: FIX-01 draft removed once saved
+windows: FIX-01 explicit restore after clearing works
+windows: FIX-01 file two windows (completed)
+windows: FIX-01 file: Alpha survives in storage
+windows: FIX-01 file: backup has my version and no service fields
+windows: FIX-01 file: both after reload, no leftovers
+windows: FIX-01 file: both versions saved as separate tabs
+windows: FIX-01 file: cancel keeps Beta
+windows: FIX-01 file: clean window reloads without a question
+windows: FIX-01 file: conflict is shown, Beta kept on screen
+windows: FIX-01 file: first window learns about it
+windows: FIX-01 file: independent draft holds Beta
+windows: FIX-01 file: no script errors
+windows: FIX-01 file: reload asks first
+windows: FIX-01 foreign draft is offered
+windows: FIX-01 full storage: honest status, old save intact, work on screen
+windows: FIX-01 http two windows (completed)
+windows: FIX-01 http: Alpha survives in storage
+windows: FIX-01 http: backup has my version and no service fields
+windows: FIX-01 http: both after reload, no leftovers
+windows: FIX-01 http: both versions saved as separate tabs
+windows: FIX-01 http: cancel keeps Beta
+windows: FIX-01 http: clean window reloads without a question
+windows: FIX-01 http: conflict is shown, Beta kept on screen
+windows: FIX-01 http: first window learns about it
+windows: FIX-01 http: independent draft holds Beta
+windows: FIX-01 http: no script errors
+windows: FIX-01 http: reload asks first
+windows: FIX-01 idle window is told about the clearing
+windows: FIX-01 lock refused (completed)
+windows: FIX-01 lost storage event: check before write still blocks
+windows: FIX-01 offered draft added as a copy
+windows: FIX-01 old release window: new window detects the overwrite
+windows: FIX-01 only my changed sketch is copied
+windows: FIX-01 pending save does not resurrect cleared data
+windows: FIX-01 quota (completed)
+windows: FIX-01 rejected lock falls back and saves
+windows: FIX-01 same content (completed)
+windows: FIX-01 saves once the lock is free
+windows: FIX-01 saving recovers when space returns
+windows: FIX-01 stuck lock (completed)
+windows: FIX-01 stuck lock: honest status and a draft
+windows: FIX-01 switch, type, close at once
+windows: FIX-01 the same when both windows were already used
+windows: FIX-01 two windows closed at once: one resumed, other offered
+windows: FIX-01 two windows resuming one draft do not conflict
+windows: FIX-01 untouched window (completed)
+windows: FIX-01 untouched window follows saved data
+windows: FIX-01 view only (completed)
+windows: FIX-01 zoom in another window is not a conflict
+windows: G06 old release data (completed)
+windows: G06 old release wrote plain data
+windows: G06 old workspace opens unchanged
+windows: G06 rollback: old release opens new data
+windows: G06 schema version stays 1

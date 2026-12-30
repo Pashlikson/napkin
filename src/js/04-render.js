@@ -56,7 +56,7 @@ liveWorld.append(layer.over = s('g'));
 scene.append(world); live.append(liveWorld);
 let drawn = { tab: null, nodes: new Map(), edges: new Map(), labels: new Map(), groups: new Map() };
 let routes = new Map();
-let hoverId = null, flashId = null, guides = [], marquee = null, tempPath = '', aimId = null;
+let hoverId = null, hoverEdge = null, flashId = null, guides = [], marquee = null, tempPath = '', aimId = null;
 let cam = { x: 0, y: 0, zoom: 1 }; // показана камера; tab().view: цільова
 let camAnim = 0;
 
@@ -89,15 +89,15 @@ function flush() {
     for (const k of ['nodes', 'edges', 'labels', 'groups']) drawn[k].clear();
     for (const k in layer) layer[k].replaceChildren();
     for (const k in lifted) lifted[k].replaceChildren();
-    drawn.tab = t.id; hoverId = null;
+    drawn.tab = t.id; hoverId = hoverEdge = null;
   }
   const map = new Map(t.nodes.map(n => [n.id, n]));
   sync(drawn.nodes, layer.nodes, t.nodes, n => n.kind + n.status + n.label, n => buildNode(n));
-  const one = x.nodes.size === 1 && !x.edges.size;
+  const one = x.nodes.size === 1 && !x.edges.size, hot = hotEdge(t, x);
   for (const n of t.nodes) {
     const o = drawn.nodes.get(n.id), pos = `translate(${f1(n.x)} ${f1(n.y)})`;
     if (o.pos !== pos) { o.pos = pos; o.el.setAttribute('transform', pos); }
-    setCls(o, (x.nodes.has(n.id) ? one ? ' sel one' : ' sel' : '') + (aimId === n.id ? ' aim' : '') + (editor && editor.id === n.id ? ' editing' : ''));
+    setCls(o, (x.nodes.has(n.id) ? one ? ' sel one' : ' sel' : '') + (aimId === n.id ? ' aim' : '') + (hot && (hot.from === n.id || hot.to === n.id) ? ' end' : '') + (editor && editor.id === n.id ? ' editing' : ''));
   }
   routes = routeAll(t);
   const ek = e => { const r = routes.get(e.id); return e.kind + '|' + r.pts.map(p => f1(p.x) + ',' + f1(p.y)).join(' '); };
@@ -107,7 +107,7 @@ function flush() {
   const gr = new Map(t.groups.map(g => [g.id, groupRect(g, map)]));
   sync(drawn.groups, layer.groups, t.groups, g => { const r = gr.get(g.id); return [r.x, r.y, r.w, r.h, g.label].join('|'); }, g => buildGroup(g, gr.get(g.id)));
   for (const [id, o] of drawn.groups) setCls(o, (x.group === id ? ' sel' : '') + (editor && editor.id === id ? ' editing' : ''));
-  drawOverlay(t, x, map);
+  drawOverlay(t, x, map, hot);
   drawCamera();
   updateChrome();
 }
@@ -128,23 +128,35 @@ function dropLifted() { // повертає елементи на місце, з
   }
 }
 
+// Стрілка, шлях якої зараз показуємо цілком: під курсором або єдина вибрана
+function hotEdge(t, x) {
+  if (editor || gesture || linking) return null;
+  const id = hoverEdge || (x.edges.size === 1 && !x.nodes.size ? [...x.edges][0] : null);
+  return id ? edgeById(id, t) || null : null;
+}
 let overKey = '';
-function drawOverlay(t, x, map) {
+function drawOverlay(t, x, map, hot) {
   const portIds = new Set();
   if (!editor && !linking && !(gesture && gesture.moved)) {
     if (hoverId && map.has(hoverId)) portIds.add(hoverId);
     if (x.nodes.size === 1 && !x.edges.size) portIds.add([...x.nodes][0]);
   }
+  if (gesture && gesture.moved && (gesture.type === 'link' || gesture.type === 'end') && aimId) portIds.add(aimId); // порти цілі: куди кинути, щоб зафіксувати сторону
   const selEdge = !editor && !gesture && x.edges.size === 1 && !x.nodes.size ? routes.get([...x.edges][0]) : null;
-  const key = JSON.stringify([[...portIds].map(i => [i, rectOf(map.get(i))]), selEdge && selEdge.pts, guides, marquee, tempPath, cam.zoom, [...x.edges]]);
+  const key = JSON.stringify([[...portIds].map(i => [i, rectOf(map.get(i))]), selEdge && selEdge.pts, guides, marquee, tempPath, cam.zoom, [...x.edges], hot && [hot.id, hot.kind, routes.get(hot.id).pts], gesture && gesture.side]);
   if (key === overKey && layer.over.childNodes.length) return;
   overKey = key;
   const k = 1 / clamp(cam.zoom, 0.6, 1.6), px = 1 / cam.zoom, out = [];
+  if (hot) { // поверх блоків: увесь шлях, обидва кінці й напрямок
+    const p = routes.get(hot.id).pts, n = p.length, big = (a, b) => { const l = Math.hypot(b.x - a.x, b.y - a.y) || 1, ux = (b.x - a.x) / l, uy = (b.y - a.y) / l; return `M${f1(b.x)} ${f1(b.y)}L${f1(b.x - ux * 13 - uy * 6.5)} ${f1(b.y - uy * 13 + ux * 6.5)}L${f1(b.x - ux * 13 + uy * 6.5)} ${f1(b.y - uy * 13 - ux * 6.5)}Z`; };
+    out.push(s('g', { class: 'hot', 'data-hot': hot.id }, s('path', { class: 'hl', d: roundedPath(trimEnd(p, 8)) }), s('path', { class: 'hh', d: big(p[n - 2], p[n - 1]) }),
+      hot.kind === 'both' ? s('path', { class: 'hh', d: big(p[1], p[0]) }) : s('circle', { class: 'hh', cx: p[0].x, cy: p[0].y, r: 4.5 })));
+  }
   for (const id of portIds) {
     const r = rectOf(map.get(id));
     for (const side of SIDES) {
       const p = portPoint(r, side);
-      out.push(s('g', {}, s('circle', { class: 'ph', 'data-port': side, 'data-of': id, cx: p.x, cy: p.y, r: 11 * k }), s('circle', { class: 'port', cx: p.x, cy: p.y, r: 4.5 * k })));
+      out.push(s('g', {}, s('circle', { class: 'ph', 'data-port': side, 'data-of': id, cx: p.x, cy: p.y, r: 11 * k }), s('circle', { class: 'port' + (gesture && gesture.side === side && aimId === id ? ' on' : ''), cx: p.x, cy: p.y, r: 4.5 * k })));
     }
   }
   if (selEdge) {

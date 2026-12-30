@@ -5,7 +5,7 @@ with sync_playwright() as pw:
     zoom = lambda: a.tab()['view']['zoom']; hist = lambda: a.js('__napkin.history()'); off = lambda: a.key('Escape')
     menu = lambda label, item: (a.click(label, button='right'), a.menu(item))
     a.type('One'); a.key('Ctrl+Enter'); a.key('Insert'); a.type('Two'); a.key('Ctrl+Enter'); check('Insert: independent, no overlap', a.labels() == ['One', 'Two'] and a.links() == [] and a.box('Two')[1] >= a.box('One')[1] + 60)
-    off(); a.key('+', code='Equal'); check('+', zoom() == 1.25, zoom()); a.key('-'); a.key('-'); check('-', abs(zoom() - .8) < .01, zoom()); a.key('0'); check('0', zoom() == 1)
+    a.key('+', code='Equal'); check('+', zoom() == 1.25, zoom()); a.key('-'); a.key('-'); check('-', abs(zoom() - .8) < .01, zoom()); a.key('0'); check('0', zoom() == 1)
     B('Zoom in'); check('btn +', zoom() == 1.25); B('Zoom out'); check('btn -', zoom() == 1); B('Zoom in'); B('Zoom to 100%'); check('btn 100%', zoom() == 1); a.js("()=>0"); B('Fit all'); a.settle(); check('btn Fit', all(0 < a.box(l)[0] < 1280 for l in ('One', 'Two')))
     v = a.tab()['view']; m.move(200, 600); a.cdp.send('Input.dispatchKeyEvent', dict(type='rawKeyDown', key=' ', code='Space', windowsVirtualKeyCode=32)); a.drag((200, 600), (260, 640)); a.cdp.send('Input.dispatchKeyEvent', dict(type='keyUp', key=' ', code='Space', windowsVirtualKeyCode=32)); w = a.tab()['view']; check('Space+drag', (round(w['x'] - v['x']), round(w['y'] - v['y'])) == (60, 40), (v, w))
     B('Pan ·'); a.drag((260, 640), (200, 600)); check('Hand tool', a.tab()['view'] == v, a.tab()['view']); B('Select ·')

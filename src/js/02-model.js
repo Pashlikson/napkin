@@ -16,6 +16,9 @@ const edgeById = (id, t = tab()) => t.edges.find(e => e.id === id);
 const groupById = (id, t = tab()) => t.groups.find(g => g.id === id);
 const groupOf = (id, t = tab()) => t.groups.find(g => g.members.includes(id));
 
+// Більше вкладок не прочитав би й валідатор, тому не даємо їх створити
+const MAX_TABS = 1000;
+function roomFor(n) { if (doc.tabs.length + n <= MAX_TABS) return true; toast(`Napkin opens up to ${MAX_TABS} tabs. Close some first`, true); return false; }
 function newTab(title) {
   return { id: uid('t'), title: title || 'Sketch ' + doc.nextSketch++, view: { x: 0, y: 0, zoom: 1 }, nodes: [], edges: [], groups: [] };
 }
@@ -42,7 +45,7 @@ function normalize(t) {
   pruneSel(t);
 }
 
-function txnBegin() { txn = { tabId: doc.activeTabId, before: snapshot(tab()), sel: copySel(rt().sel) }; }
+function txnBegin() { txn = { tabId: doc.activeTabId, before: snapshot(tab()), sel: copySel(rt().sel), n: changes }; }
 function txnCommit(merge) {
   const x = txn, t = tab(), r = rt(); txn = null;
   if (!x) return false;
@@ -55,7 +58,7 @@ function txnCommit(merge) {
 }
 function txnCancel() {
   if (!txn) return;
-  loadContent(tab(), txn.before); rt().sel = txn.sel; txn = null; pruneSel(tab()); dirty();
+  loadContent(tab(), txn.before); rt().sel = txn.sel; const touched = changes !== txn.n; txn = null; pruneSel(tab()); if (touched) dirty(); // скасовано без жодної зміни: вікно лишається недоторканим
 }
 // fn повертає false, щоб відмовитися від зміни
 function mutate(fn, merge) {
@@ -87,14 +90,14 @@ function cloneParts(src, ids) {
 
 // Сувора перевірка зовнішніх даних. Повертає очищену копію або кидає Error.
 function validateDoc(d) {
-  const bad = m => { throw new Error(m); };
+  const bad = (m, kind) => { throw Object.assign(new Error(m), { kind }); };
   const obj = v => v !== null && typeof v === 'object' && !Array.isArray(v);
   const num = v => typeof v === 'number' && Number.isFinite(v) && Math.abs(v) <= 1e7;
   const str = (v, max) => typeof v === 'string' && v.length <= max;
   const idOk = v => typeof v === 'string' && /^[\w-]{1,64}$/.test(v);
   if (!obj(d) || d.format !== 'napkin') bad('Not a Napkin file');
-  if (d.version !== 1) bad('Unsupported version');
-  if (!Array.isArray(d.tabs) || !d.tabs.length || d.tabs.length > 1000) bad('No tabs');
+  if (d.version !== 1) bad('Unsupported version', 'version');
+  if (!Array.isArray(d.tabs) || !d.tabs.length || d.tabs.length > MAX_TABS) bad('No tabs');
   const tabIds = new Set();
   const tabs = d.tabs.map(t => {
     if (!obj(t) || !idOk(t.id) || tabIds.has(t.id)) bad('Bad tab id');
@@ -115,7 +118,9 @@ function validateDoc(d) {
       if (!obj(e)) bad('Bad arrow');
       take(e.id);
       if (!EDGE_KINDS.includes(e.kind) || !str(e.label, 5000) || !nodeIds.has(e.from) || !nodeIds.has(e.to) || e.from === e.to) bad('Bad arrow');
-      return { id: e.id, from: e.from, to: e.to, kind: e.kind, label: e.label };
+      const out = { id: e.id, from: e.from, to: e.to, kind: e.kind, label: e.label };
+      for (const k of ['fromSide', 'toSide']) if (e[k] !== undefined) { if (!SIDES.includes(e[k])) bad('Bad arrow side'); out[k] = e[k]; }
+      return out;
     });
     const groups = t.groups.map(g => {
       if (!obj(g)) bad('Bad group');
