@@ -15,7 +15,7 @@ Napkin is for solution owners, analysts, architects and anyone who has to draw a
 
 - **Keyboard-first.** Chains, branches, shapes and statuses need no mouse. The mouse covers the same actions through the toolbar, block ports and context menus.
 - **Private by design.** No server, account, telemetry or external requests. Your sketches stay in your browser's local storage unless you export them.
-- **One file.** HTML, CSS and plain JavaScript in a single `index.html`, about 145 KB, with no third-party libraries.
+- **One file.** HTML, CSS and plain JavaScript in a single `index.html`, about 150 KB, with no third-party libraries.
 
 ## Quick Start (60-Second Flow)
 
