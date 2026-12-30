@@ -15,7 +15,7 @@ Napkin is for solution owners, analysts, architects and anyone who has to draw a
 
 - **Keyboard-first.** Chains, branches, shapes and statuses need no mouse. The mouse covers the same actions through the toolbar, block ports and context menus.
 - **Private by design.** No server, account, telemetry or external requests. Your sketches stay in your browser's local storage unless you export them.
-- **One file.** HTML, CSS and plain JavaScript in a single `index.html`, about 110 KB, with no third-party libraries.
+- **One file.** HTML, CSS and plain JavaScript in a single `index.html`, about 145 KB, with no third-party libraries.
 
 ## Quick Start (60-Second Flow)
 
@@ -33,22 +33,24 @@ Napkin is for solution owners, analysts, architects and anyone who has to draw a
 
 - **Shapes:** Process, Terminal, Decision, Database and Note.
 - **Statuses:** Current, Problem `!`, Proposed `✓`, Unknown `?`, External `↗` and Automation `⚡`. Each marked status has a symbol as well as a colour.
-- **Arrows:** one-way, two-way and dashed, with optional labels and automatic routing.
+- **Arrows:** one-way, two-way and dashed, with optional labels and automatic routing. Hover over or select an arrow to see its whole path.
 - **Groups:** a named frame that follows its blocks.
-- **Tabs:** independent sketches you can rename, duplicate and close.
+- **Fixed arrow sides:** drop an arrow on a port, or right-click it, to choose the side it uses. **Auto** gives the choice back to Napkin.
+- **Tabs:** independent sketches you can rename, duplicate, drag into order, close and reopen.
 - **Editing:** alignment guides, 8 px snap, copy and paste between tabs, and up to 300 undo steps per tab.
-- **Autosave:** the header shows whether your work is saved locally.
+- **Autosave:** the header shows whether your work is saved locally. Two open windows cannot silently overwrite each other.
 
 ![Context menu with shapes and statuses](docs/screenshots/context-menu.png)
 
 | Key | Action |
 |---|---|
-| Type | Create the first block on an empty canvas |
+| Type, with nothing selected | Create a new independent block in the nearest free place |
 | `Insert` | Add an independent block |
 | `Tab` / `Shift+Tab` | Add the next / previous block |
 | `Enter` | Add a sibling block |
 | `Shift+Enter` / `Ctrl+Enter` | New line in a label / finish the label |
 | `F2` | Edit the selected label |
+| `A` | Select an arrow of the selected block; press again for the next one |
 | `1`–`5` | Process, Terminal, Decision, Database, Note |
 | `S`, then `0`–`5` | Set the status |
 | `C` | Connect the selected block to another |
@@ -60,10 +62,19 @@ Napkin is for solution owners, analysts, architects and anyone who has to draw a
 | `Ctrl+Z` / `Ctrl+Y` | Undo / redo |
 | `Space`+drag or middle button | Pan |
 | `+` / `-` / `0` / `F` | Zoom in / zoom out / 100% / fit all |
-| `Alt+N`, `Alt+[`, `Alt+]` | New, previous, next tab |
-| `E` | Open the Export menu (`E`, then `C` copies Mermaid) |
+| `Alt+N`, `Alt+[`, `Alt+]` | New, previous, next tab, also while you are typing |
+| `Alt+M` | Tab menu and the list of all tabs |
+| `Shift+F10` | Context menu; with nothing selected, then `F` fits, `E` opens Export, `T` opens tabs |
+| `E`, then `S`, `P`, `M` | Export SVG, PNG or a Mermaid file |
+| `E`, then `C` | Copy Mermaid (Markdown) |
 | `Esc` | Cancel or clear the selection |
 | `?` | Show all shortcuts |
+
+**Typing or commands?** It depends on the selection:
+
+- **Nothing selected:** letters, digits and symbols start a new block. Only `?` (help) and `Space` (pan) keep their meaning.
+- **Something selected:** the same keys are commands. Press `Esc` to clear the selection.
+- **Editing a label:** keys type text, and `Ctrl+Z` undoes typing. `Alt` tab commands save the label first.
 
 Letter shortcuts follow the physical key, so they work in both English and Ukrainian layouts. The mouse wheel zooms; on a trackpad, two fingers pan and a pinch zooms.
 
@@ -84,7 +95,27 @@ Letter shortcuts follow the physical key, so they work in both English and Ukrai
 
 Mermaid keeps blocks, labels, arrows, groups and status colours, but lays the diagram out itself. Use `.napkin.json` to keep exact positions. Importing a project also applies its grid and snap settings.
 
-Sketches live in the storage of one browser on one device. Clearing browser data removes them, so save a project file for anything you want to keep. Use one Napkin window at a time: two open windows overwrite each other's autosave.
+**Backup or export?** A `.napkin.json` file can be opened in Napkin again with everything in place. SVG, PNG and Mermaid are for sharing and cannot be imported.
+
+## Tabs, Windows & Recovery
+
+![List of tabs](docs/screenshots/tabs.png)
+
+- **Tabs.** Drag a tab to move it, or use its context menu. The **▾** button next to **+** lists every tab. **Reopen closed tab** brings back up to 10 recently closed tabs with their undo history. They are kept in memory only, so reloading the page forgets them.
+- **Two windows.** A window you have not used yet simply shows the latest saved data. If you have already worked in it and another window changes the saved data, Napkin pauses autosave and asks what to do: back up your version, add your changed sketches as copies, or reload the saved version. Diagrams are never merged automatically.
+- **Unexpected close.** Text typed just before closing the page is restored. If it no longer matches the saved version, Napkin offers it as a draft.
+- **Damaged data.** If the saved data cannot be read, Napkin leaves it untouched and offers **Download recovery file**, **Retry** and **Reset**.
+- **Clear local data** removes sketches, drafts, closed tabs and Napkin's own clipboard. It does not touch the system clipboard.
+
+Sketches live in the storage of one browser on one device. Clearing browser data removes them, so save a project file for anything you want to keep. The Live Demo and a downloaded file have separate storage.
+
+## Updating & Going Back
+
+1. Choose **File → Save all tabs** and close all other Napkin windows. A window with an older version cannot detect conflicts.
+2. Reload the Live Demo, or replace your `index.html` with the one from the [latest release](https://github.com/Pashlikson/napkin/releases/latest). Your sketches stay in the browser. The version is shown at the top of the shortcuts window (`?`).
+3. To go back, wait for `Saved locally`, then open the `index.html` of an earlier version. It reads the same data but ignores fixed arrow sides, and removes them when it saves.
+
+Changes are listed in the [changelog](CHANGELOG.md).
 
 ## Development & Testing
 
@@ -98,7 +129,8 @@ src/
   favicon.svg     tab icon
   js/             model, geometry, rendering, editor, commands, UI, input, storage, export
 build.js          builds index.html
-docs/             screenshots, known limitations and roadmap
+VERSION           app version, the only place to change it
+docs/             screenshots, known limitations, roadmap and test report
 tests/            browser tests and the README screenshot script
 ```
 
@@ -116,7 +148,7 @@ npm install --no-save mermaid@11
 python tests/run_all.py --mermaid node_modules/mermaid/dist/mermaid.min.js
 ```
 
-Add `--channel msedge` to run the suite in Edge. Labels such as `G01` in the output are the project's acceptance checks. To refresh the images in this README, run `python tests/make_screenshots.py`.
+Add `--channel msedge` to run the suite in Edge. `ALL PASS` means that every check listed in `tests/required_checks.txt` ran and passed. Labels such as `G01` and `FIX-01` are the project's acceptance checks; the latest results are in [docs/QA.md](docs/QA.md). Some checks read an earlier build from Git, so use a full clone. To refresh the images in this README, run `python tests/make_screenshots.py`.
 
 Napkin is tested in desktop Chrome and Edge on Windows. See the [known limitations](docs/TECH_DEBT.md) and the [roadmap](docs/TO_DO.md).
 

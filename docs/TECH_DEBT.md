@@ -4,11 +4,27 @@ This page lists the compromises in the current version of Napkin: what you may n
 
 ## What users may notice
 
-### Two open windows overwrite each other
-Napkin autosaves to the browser's local storage. If it is open in two windows, the last one to save wins, and changes made in the other can be lost. Use one window at a time.
+### Conflicts between windows are detected, not merged
+When another window changes the saved data, autosave pauses and you choose what to keep. Napkin does not combine two versions of the same diagram. A change of zoom or position alone is not treated as a conflict.
 
-- **Where:** `09-persist.js`, `saveNow`
-- **Possible fix:** detect changes from other windows with the `storage` event and revision numbers.
+- **Where:** `09-persist.js`, `commitSave` and `enterConflict`
+- **Possible fix:** save each tab separately, so that edits to different tabs never conflict.
+
+### Older versions can still overwrite data
+Versions before 1.0.0 write without checking. A 1.0.0 window notices this and keeps its own work, but it cannot stop the old window. Close old windows before updating.
+
+- **Where:** `09-persist.js`, `checkExternal`
+
+### A quick exit can hide the last edit from an older version
+If you close the page within a fraction of a second after an edit, that edit is kept as a draft and restored the next time you open Napkin. A version before 1.0.0 does not read drafts. Before going back to it, wait for `Saved locally`.
+
+- **Where:** `09-persist.js`, `saveOnExit`
+
+### Drafts need extra space
+Text that is not saved yet when the page closes is kept as a second copy of the sketches. If there is no room for it, Napkin writes directly to the main copy, but only if no other window has changed it. Browsers without Web Locks also use drafts to protect simultaneous saves.
+
+- **Where:** `09-persist.js`, `writeDraft` and `saveOnExit`
+- **Possible fix:** move storage to IndexedDB, which has transactions.
 
 ### Local storage is small and tied to one browser
 Browsers usually allow about 5 MB. If a save does not fit, the header shows `Save failed` and a **Backup** button appears. Project files of up to 10 MiB can be imported, so a very large import may work on screen but fail to autosave. When Napkin is opened from disk, separate copies of `index.html` in the same browser may share the same sketches.
@@ -16,16 +32,16 @@ Browsers usually allow about 5 MB. If a save does not fit, the header shows `Sav
 - **Where:** `09-persist.js`
 - **Possible fix:** move storage to IndexedDB.
 
-### Undo history is lost on reload
-Sketches, zoom, position and settings are saved. Undo history and the current selection exist only while the page is open.
+### Undo history and closed tabs are lost on reload
+Sketches, zoom, position and settings are saved. Undo history, the current selection and closed tabs exist only while the page is open.
 
-- **Where:** `02-model.js`, `runtime`
+- **Where:** `02-model.js`, `runtime`; `07-ui.js`, `closedTabs`
 - **Possible fix:** store a size-limited history separately.
 
-### Arrows can pass behind blocks
-Napkin compares up to 16 simple routes for each arrow and picks the one with the shortest path and fewest crossings. In a dense diagram, every simple route may cross a block.
+### Arrows can still cross or pass behind blocks
+Each arrow gets its own place on the side of a block, and parallel segments are moved apart. The search is limited to simple routes, so in a dense diagram an arrow may cross others, share part of a path or pass behind a block. Choosing a side by hand helps.
 
-- **Where:** `03-geometry.js`, `bestRoute`
+- **Where:** `03-geometry.js`, `pickSides` and `routeAll`
 - **Possible fix:** full obstacle-avoiding routing.
 
 ### Long arrow labels can touch blocks
@@ -41,7 +57,7 @@ Browsers do not report whether scrolling comes from a mouse or a trackpad, so Na
 - **Possible fix:** a setting for wheel behaviour.
 
 ### Dragging a very large selection is slow
-With 200 blocks and 300 arrows on a laptop with integrated graphics, dragging one block took about 17 ms per frame (95th percentile). Dragging all 200 blocks together took 67–100 ms, which is visibly less smooth. While a block is being dragged, its arrows are also drawn above other blocks.
+With 200 blocks and 300 arrows on a laptop with integrated graphics, dragging one block took about 18 ms per frame (95th percentile). Dragging all 200 blocks together took 50–100 ms, which is visibly less smooth. While a block is being dragged, its arrows are also drawn above other blocks.
 
 - **Where:** `04-render.js`, `liftMoving` and `dropLifted`
 - **Possible fix:** move the whole selection as one layer and recalculate only the arrows that leave it.
