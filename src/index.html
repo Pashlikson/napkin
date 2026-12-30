@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src blob: data:">
+<meta name="application-name" content="Napkin">
+<meta name="version" content="@VERSION@">
 <title>Napkin</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,FAVICON">
 <style>
@@ -15,6 +17,7 @@
   <!--LOGO-->
   <div id="tabs" role="tablist" aria-label="Sketches"></div>
   <button id="newTab" class="ib" data-tip="New tab · Alt+N" aria-label="New tab">+</button>
+  <button id="tabMenu" class="ib" data-tip="Tabs · Alt+M" aria-label="Tabs" aria-haspopup="menu">▾</button>
   <div class="grow"></div>
   <div id="status" role="status"></div>
   <button id="backupBtn" class="tb" hidden>Backup</button>
@@ -30,6 +33,7 @@
   </div>
   <div id="empty"><div class="e1">Think. Sketch. Connect.</div><div class="e2">Start typing or double-click · Tab to connect · ? for keys</div></div>
   <textarea id="ed" class="idle" aria-label="Diagram canvas and label editor" spellcheck="false" autocomplete="off" autocapitalize="off" maxlength="5000" rows="1"></textarea>
+  <div id="notice" role="alert" hidden></div>
   <div id="tools" class="float" role="toolbar" aria-label="Tools"></div>
   <div id="zoom" class="float" role="toolbar" aria-label="Zoom"></div>
   <a id="credit" class="credit" href="https://github.com/Pashlikson" target="_blank" rel="noopener noreferrer" tabindex="-1" draggable="false">Made by Pashlikson</a>
