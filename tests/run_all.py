@@ -9,7 +9,7 @@ env = dict(os.environ, PYTHONIOENCODING='utf-8', PYTHONDONTWRITEBYTECODE='1', NA
 if o.mermaid: env['NAPKIN_MERMAID'] = o.mermaid
 if o.out: env['NAPKIN_OUT'] = o.out
 STRESS = [f'stress {s} {m} {k}' for s in ('http', 'file') for m in ('locks', 'nolocks') for k in ('turns', 'together')]
-PARTS = STRESS + ['fuzz 11 22', 'fuzz 33 44', 'fuzz 55', 'windows', 'recovery', 'tabs', 'routes', 'input', 'keyboard', 'mouse', 'storage', 'export', 'gates', 'visual', 'smoke', 'docs', 'perf']
+PARTS = STRESS + ['fuzz 11 22', 'fuzz 33 44', 'fuzz 55', 'windows', 'drafts', 'recovery', 'tabs', 'routes', 'input', 'keyboard', 'mouse', 'storage', 'export', 'gates', 'visual', 'smoke', 'docs', 'perf']
 lost = {f.stem[5:] for f in here.glob('test_*.py')} - {q.split()[0] for q in PARTS}
 if lost: sys.exit(f'not in PARTS: {lost}')
 names = [q for q in PARTS if not o.only or q.split()[0] in o.only.split(',')]

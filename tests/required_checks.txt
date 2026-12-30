@@ -4,6 +4,37 @@ docs: build: two runs are identical and equal to index.html
 docs: docs: every shortcut of a command is in README
 docs: docs: relative links exist
 docs: version: VERSION, page metadata, code and changelog agree
+drafts: FIX-01 Back does not return cleared sketches to storage
+drafts: FIX-01 Help open: no conflict
+drafts: FIX-01 a draft that has grown is not taken by an old button
+drafts: FIX-01 a tab name being typed is not interrupted
+drafts: FIX-01 a window without own work does not claim any
+drafts: FIX-01 and is offered (equal)
+drafts: FIX-01 and is offered (save)
+drafts: FIX-01 back button after clearing (completed)
+drafts: FIX-01 cancelled edit without changes: follows, no conflict
+drafts: FIX-01 clearing missed without locks (completed)
+drafts: FIX-01 confirming an old discard keeps newer work
+drafts: FIX-01 connecting stops when the block is gone
+drafts: FIX-01 discard of a grown draft (completed)
+drafts: FIX-01 draft of a conflicted window is offered
+drafts: FIX-01 follows after Help is closed
+drafts: FIX-01 missed intermediate saves (completed)
+drafts: FIX-01 no locks: zoom does not bring cleared data back
+drafts: FIX-01 offer disappears (completed)
+drafts: FIX-01 offer goes away once the owner has saved
+drafts: FIX-01 offered draft grows (completed)
+drafts: FIX-01 page came back from the back/forward cache
+drafts: FIX-01 resumed draft grows (equal) (completed)
+drafts: FIX-01 resumed draft grows (save) (completed)
+drafts: FIX-01 resumed draft that has grown survives (equal)
+drafts: FIX-01 resumed draft that has grown survives (save)
+drafts: FIX-01 the typed name is kept
+drafts: FIX-01 then all of it is added
+drafts: FIX-01 untouched but busy window (completed)
+drafts: FIX-08 and it opens on the next click
+drafts: FIX-08 newer unsaved work is not dropped
+drafts: FIX-08 recovery draft grows (completed)
 export: E opens Export
 export: E, C copies Markdown
 export: E, C in Ukrainian layout

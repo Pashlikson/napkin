@@ -45,7 +45,7 @@ function normalize(t) {
   pruneSel(t);
 }
 
-function txnBegin() { txn = { tabId: doc.activeTabId, before: snapshot(tab()), sel: copySel(rt().sel) }; }
+function txnBegin() { txn = { tabId: doc.activeTabId, before: snapshot(tab()), sel: copySel(rt().sel), n: changes }; }
 function txnCommit(merge) {
   const x = txn, t = tab(), r = rt(); txn = null;
   if (!x) return false;
@@ -58,7 +58,7 @@ function txnCommit(merge) {
 }
 function txnCancel() {
   if (!txn) return;
-  loadContent(tab(), txn.before); rt().sel = txn.sel; txn = null; pruneSel(tab()); dirty();
+  loadContent(tab(), txn.before); rt().sel = txn.sel; const touched = changes !== txn.n; txn = null; pruneSel(tab()); if (touched) dirty(); // скасовано без жодної зміни: вікно лишається недоторканим
 }
 // fn повертає false, щоб відмовитися від зміни
 function mutate(fn, merge) {

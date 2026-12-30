@@ -20,6 +20,9 @@ const LOCK = PREFIX + 'write', DRAFT = PREFIX + 'draft_', LOCK_HOLD = 40;
 const randomId = () => Array.from(crypto.getRandomValues(new Uint32Array(3)), v => v.toString(36)).join('');
 const writer = randomId();
 let base = null, changes = 0, saved = 0; // changes: лічильник змін, saved: скільки з них уже в сховищі
+let baseAt = 0, emptySince = 0; // коли це вікно дізналося про base і коли востаннє бачило сховище порожнім
+function setBase(raw) { base = raw; baseAt = Date.now(); if (raw === null) emptySince = baseAt; }
+const rootOf = raw => { const q = syncOf(raw); return q && Number.isFinite(q.root) ? q.root : 0; };
 let conflict = null;   // null | { lost, cleared, wiped }: інше вікно змінило сховище, автозапис зупинено. wiped: дані хоч раз було очищено, стирається лише разом із конфліктом
 let recovery = null;   // { raw, kind }: збережене не читається, ключ не чіпаємо
 let epoch = 0;         // зростає після очищення: запізнілі асинхронні дії себе скасовують
@@ -49,8 +52,9 @@ function dirty() {
   if (!saveTimer) saveTimer = setTimeout(saveNow, 350);
 }
 function record() {
-  const prev = syncOf(base);
-  return JSON.stringify({ ...JSON.parse(serialize()), sync: { rev: (prev && prev.rev || 0) + 1, writer, token: randomId(), base: tokenOf(base), n: changes } });
+  // root: з якої миті почався цей ряд версій (очищення починає новий); past: останні версії, на які спирається запис
+  const prev = syncOf(base), root = base === null ? emptySince : rootOf(base), past = base === null ? [] : [...(prev && Array.isArray(prev.past) ? prev.past : []).slice(-19), tokenOf(base)];
+  return JSON.stringify({ ...JSON.parse(serialize()), sync: { rev: (prev && prev.rev || 0) + 1, writer, token: randomId(), base: tokenOf(base), root, past, at: Date.now(), n: changes } });
 }
 // Синхронне «порівняти й записати». Викликати всередині критичної секції.
 function commitSave() {
@@ -62,7 +66,7 @@ function commitSave() {
     const raw = record(), n = changes;
     localStorage.setItem(KEY, raw);
     if (readKey() !== raw) throw new Error('not stored');
-    base = raw; saved = n;
+    setBase(raw); saved = n;
   } catch (err) { setStatusText('Save failed', true); return; }
   setStatusText('Saved locally');
   if (locksOk) dropDrafts();
@@ -79,55 +83,76 @@ function saveNow() {
 }
 // Без Web Locks: спершу незалежна чернетка, потім запис і перевірка, що саме він уцілів
 function saveUncoordinated() {
+  checkExternal(); if (conflict || !unsaved()) return; // чуже очищення чи зміну видно вже зараз
   writeDraft(); commitSave();
   if (!conflict) setTimeout(() => { checkExternal(); if (!conflict && !unsaved()) dropDrafts(); }, 250);
 }
 
 // Чернетка цього вікна: окремий ключ, який не конкурує з основним
-let draftSources = []; // чернетки, вже підхоплені цим вікном
+let draftSources = []; // чернетки, вже підхоплені цим вікном: { k, raw }
+const taken = k => draftSources.some(d => d.k === k && d.raw === localStorage.getItem(k));
+// Власник міг дописати чернетку після того, як ми її прочитали: таку не видаляємо
+function dropDraft(d) { const cur = localStorage.getItem(d.k); if (cur === d.raw) localStorage.removeItem(d.k); return cur === d.raw || cur === null; }
+function dropSources() {
+  const list = draftSources.filter(d => d.k !== DRAFT + writer); draftSources = [];
+  if (list.map(dropDraft).includes(false)) setTimeout(offerDraft);
+}
 function writeDraft() {
   if (paused || !storageOk || !unsaved()) return false;
+  if (conflict) noteWipe(readKey());
   const d = JSON.parse(serialize());
   if (conflict) { d.tabs = myTabs(); if (!d.tabs.length) return false; } // лише моя робота: очищене в іншому вікні назад не записуємо
   try { localStorage.setItem(DRAFT + writer, JSON.stringify({ ...d, sync: { writer, base: tokenOf(base), n: changes, at: Date.now(), partial: !!conflict } })); }
   catch (err) { return false; }
-  for (const k of draftSources) if (k !== DRAFT + writer) localStorage.removeItem(k);
-  draftSources = []; return true;
+  dropSources(); return true;
 }
-function dropDrafts() { try { for (const k of [DRAFT + writer, ...draftSources]) localStorage.removeItem(k); draftSources = []; } catch (err) { /* сховище зникло */ } }
+function dropDrafts() { try { localStorage.removeItem(DRAFT + writer); dropSources(); } catch (err) { /* сховище зникло */ } }
 
 // Втрачати нічого, просто беремо нову базу: інше вікно змінило лише вигляд (зум, активну вкладку) або вже зберегло те саме, що й у мене
 function adoptBase(cur) {
   const theirs = cur === null ? null : savedDoc(cur); if (!theirs) return false;
   const key = contentOf(theirs);
-  if (contentOf(savedDoc(serialize())) === key) { base = cur; saved = changes; dropDrafts(); setStatusText('Saved locally'); return true; }
+  if (contentOf(savedDoc(serialize())) === key) { setBase(cur); saved = changes; dropDrafts(); setStatusText('Saved locally'); return true; }
   if (base === null || contentOf(savedDoc(base)) !== key) return false;
-  base = cur; return true;
+  setBase(cur); return true;
 }
+// Сховище спорожніло вже після того, як ми бачили в ньому base: її вміст видалено навмисно
+function noteWipe(cur) { if (cur === null || (base !== null && rootOf(cur) > baseAt)) conflict.wiped = true; }
 function enterConflict(cur) {
-  const q = syncOf(cur);
+  const q = syncOf(cur), mine = tokenOf(base);
   // lost: чужий запис не спирався на мою останню версію, отже вона існує тільки в цьому вікні
-  if (!conflict) conflict = { lost: cur !== null && base !== null && !(q && q.base === tokenOf(base)), cleared: cur === null };
+  if (!conflict) conflict = { lost: cur !== null && base !== null && !(q && (q.base === mine || (Array.isArray(q.past) && q.past.includes(mine)))), cleared: cur === null };
   else conflict.cleared = cur === null;
-  if (cur === null) conflict.wiped = true;
+  noteWipe(cur); if (conflict.wiped) conflict.lost = false;
   setStatusText(unsaved() ? 'Not saved' : 'Changed elsewhere', true);
   writeDraft();
   showConflict();
 }
 // У цьому вікні ще нічого не робили: просто показуємо свіжі збережені дані
 function followSaved(cur) {
-  const d = savedDoc(cur); if (!d || dlg.open || gesture) return false;
-  if (contentOf(d) !== contentOf(savedDoc(base))) { closeMenu(false); if (notice) hideNotice(); paused = true; bumpUid(d); doc = d; runtime.clear(); drawn.tab = null; activate(d.activeTabId); paused = false; }
-  base = cur; setStatusText('Saved locally'); offerDraft(); return true;
+  const d = savedDoc(cur); if (!d) return false;
+  if (contentOf(d) !== contentOf(savedDoc(base))) { closeMenu(false); if (linking) stopLinking(); askStatus(false); edgeAnchor = null; if (notice) hideNotice(); paused = true; bumpUid(d); doc = d; runtime.clear(); drawn.tab = null; activate(d.activeTabId); paused = false; }
+  setBase(cur); setStatusText('Saved locally'); offerDraft(); return true;
 }
+// Щось розпочато, але ще не змінено: відкритий діалог, назва вкладки, порожня правка, перетягування
+const busy = () => dlg.open || !!gesture || !!txn || composing || !!tabDrag || !!document.querySelector('.tab input');
+let followTimer = 0;
 function checkExternal() {
+  clearTimeout(followTimer);
   if (paused || !storageOk || recovery) return;
   let cur; try { cur = readKey(); } catch (err) { return; }
   if (cur === base && !conflict) return;
-  if (!conflict && !changes && !txn && cur !== null && followSaved(cur)) return;
+  if (!conflict && !changes && cur !== null && savedDoc(cur)) {
+    if (busy()) { followTimer = setTimeout(checkExternal, 300); return; }
+    if (followSaved(cur)) return;
+  }
+  if (conflict) noteWipe(cur);
   if (conflict ? (cur === null) !== conflict.cleared : !adoptBase(cur)) enterConflict(cur);
 }
-window.addEventListener('storage', e => { if (e.key === null || e.key === KEY) checkExternal(); });
+window.addEventListener('storage', e => {
+  if (e.key === null || e.key === KEY) checkExternal();
+  if (offered && (e.key === null || e.key === offered)) { hideNotice(); offerDraft(); } // запропоновану чернетку змінено або вже збережено
+});
 window.addEventListener('focus', checkExternal);
 window.addEventListener('pageshow', e => { if (e.persisted) checkExternal(); });
 
@@ -150,7 +175,7 @@ function keepAsCopies() {
   if (!mine.length) return toast('You have no changed sketches to add. Reload the saved version', true);
   if (theirs && theirs.tabs.length + mine.length > MAX_TABS) return toast(`There is no room: Napkin opens up to ${MAX_TABS} tabs. Back up your version`, true);
   runtime.clear(); if (theirs) { bumpUid(theirs); doc = theirs; } else freshDoc();
-  base = cur; conflict = null; saved = changes; hideNotice();
+  setBase(cur); conflict = null; saved = changes; hideNotice();
   const blank = !theirs && doc.tabs[0], n = addCopies(mine, theirs ? ' (my copy)' : '');
   if (blank) { doc.tabs.splice(doc.tabs.indexOf(blank), 1); renderTabs(); }
   toast(`Added ${plural(n)} from this window`); offerDraft();
@@ -168,13 +193,13 @@ function showConflict() {
 }
 
 // Повідомлення над полотном: лишається, доки не вирішено
-let notice = null;
+let notice = null, offered = ''; // offered: ключ чернетки, про яку зараз повідомляємо
 function showNotice(title, text, actions) {
-  notice = actions;
+  notice = actions; offered = '';
   $('notice').replaceChildren(h('b', { text: title }), h('p', { text }), h('div', { class: 'acts' }, ...actions.map(a => h('button', { class: a.cls || '', text: a.name, onclick: a.run }))));
   $('notice').hidden = false;
 }
-function hideNotice() { notice = null; $('notice').hidden = true; $('notice').replaceChildren(); }
+function hideNotice() { notice = null; offered = ''; $('notice').hidden = true; $('notice').replaceChildren(); }
 const noticeItems = () => notice ? [null, { head: 'Unresolved' }, ...notice.map(a => ({ name: a.name, danger: a.cls === 'danger', run: a.run }))] : [];
 $('notice').addEventListener('mousedown', e => e.preventDefault());
 
@@ -195,7 +220,7 @@ function loadState() {
     if (err && err.name === 'QuotaExceededError') { full = true; note = 'Browser storage is full. New changes may not be saved: make a backup'; }
     else { storageOk = false; note = 'Browser storage is read-only. Changes are kept only until this page closes'; }
   }
-  base = raw;
+  setBase(raw);
   if (raw !== null) {
     try { const d = validateDoc(JSON.parse(raw)); bumpUid(d); doc = d; }
     catch (err) { recovery = { raw, kind: err instanceof SyntaxError ? 'syntax' : err.kind || 'invalid' }; }
@@ -216,20 +241,23 @@ function resumeDraft() {
   for (const d of list) {
     if (d.sync.partial) continue; // не повний набір вкладок: лише пропонуємо
     const sameWriter = main && main.writer === d.sync.writer;
-    if (sameWriter && main.n >= d.sync.n) { localStorage.removeItem(d.k); continue; }
-    if (sameWriter || d.sync.base === tokenOf(base)) { bumpUid(d.doc); doc = d.doc; draftSources = [d.k]; dirty(); return; }
+    if (sameWriter && main.n >= d.sync.n) { dropDraft(d); continue; }
+    if (sameWriter || d.sync.base === tokenOf(base)) { bumpUid(d.doc); doc = d.doc; draftSources = [d]; dirty(); return; }
   }
 }
 function offerDraft() {
   if (!storageOk || conflict || recovery || notice) return;
-  const k = draftKeys().find(q => q !== DRAFT + writer && !draftSources.includes(q)); if (!k) return;
-  const d = readDraft(k), drop = () => { localStorage.removeItem(k); if (conflict) return showConflict(); hideNotice(); offerDraft(); }; // поки діалог був відкритий, міг виникнути конфлікт
-  const get = { name: 'Download draft', run: () => download('Napkin-draft.napkin.json', d.doc ? JSON.stringify(d.doc, null, 2) : d.raw, 'application/json') };
+  const k = draftKeys().find(q => q !== DRAFT + writer && !taken(q)); if (!k) return;
+  const d = readDraft(k), next = () => { if (conflict) return showConflict(); hideNotice(); offerDraft(); }; // поки діалог був відкритий, міг виникнути конфлікт
+  const fresh = () => { if (localStorage.getItem(k) === d.raw) return true; next(); toast('That draft has just changed. Check it again', true); return false; };
+  const drop = () => { if (fresh()) { dropDraft(d); next(); } };
+  const get = { name: 'Download draft', run: () => fresh() && download('Napkin-draft.napkin.json', d.doc ? JSON.stringify(d.doc, null, 2) : d.raw, 'application/json') };
   const discard = { name: 'Discard draft', cls: 'danger', run: async () => { if (await confirmDialog('Discard this draft?', 'The unsaved changes in it will be deleted from this browser.', 'Discard')) drop(); } };
   const known = new Map(doc.tabs.map(t => [t.id, tabContent(t)])), mine = d.doc ? d.doc.tabs.filter(t => t.nodes.length && known.get(t.id) !== tabContent(t)) : [];
-  if (d.doc && !mine.length) return drop();
+  if (d.doc && !mine.length) { dropDraft(d); return offerDraft(); }
   showNotice('Unsaved changes from another window', 'They were not merged with your saved sketches. If that window is still open, it may be using this draft.',
-    d.doc ? [{ name: `Add ${plural(mine.length)} as copies`, cls: 'go', run: () => { finishInput(); if (!roomFor(mine.length)) return; draftSources.push(k); addCopies(mine, ' (draft)'); hideNotice(); offerDraft(); } }, get, discard] : [get, discard]);
+    d.doc ? [{ name: `Add ${plural(mine.length)} as copies`, cls: 'go', run: () => { finishInput(); if (!fresh() || !roomFor(mine.length)) return; draftSources.push(d); addCopies(mine, ' (draft)'); hideNotice(); offerDraft(); } }, get, discard] : [get, discard]);
+  offered = k;
 }
 
 const WHY = {
@@ -238,18 +266,19 @@ const WHY = {
   invalid: ['Saved data is damaged', 'Its contents do not match the Napkin format.']
 };
 function showRecovery() {
-  const [title, text] = WHY[recovery.kind], kept = draftKeys().filter(k => k !== DRAFT + writer && !draftSources.includes(k)).map(readDraft).filter(d => d.doc && d.doc.tabs.some(t => t.nodes.length)); // робота з попередніх спроб
+  const [title, text] = WHY[recovery.kind], kept = draftKeys().filter(k => k !== DRAFT + writer && !taken(k)).map(readDraft).filter(d => d.doc && d.doc.tabs.some(t => t.nodes.length)); // робота з попередніх спроб
   showNotice(title, text + ' The original is untouched. Autosave is off until you decide.', [
     { name: 'Download recovery file', cls: 'go', run: () => download('Napkin-recovery.json', recovery.raw, 'application/json') },
     ...(kept.length ? [{ name: `Open unsaved work (${plural(kept.flatMap(d => d.doc.tabs).filter(t => t.nodes.length).length)})`, run: () => {
+      if (kept.some(d => localStorage.getItem(d.k) !== d.raw)) { showRecovery(); return toast('Unsaved work has just changed. Check it again', true); }
       finishInput(); const list = kept.flatMap(d => d.doc.tabs).filter(t => t.nodes.length); if (!roomFor(list.length)) return;
-      draftSources.push(...kept.map(d => d.k)); addCopies(list, ''); saveNow(); showRecovery();
+      draftSources.push(...kept); addCopies(list, ''); saveNow(); showRecovery();
     } }] : []),
     { name: 'Retry', run: retryLoad }, { name: 'Reset…', cls: 'danger', run: resetSaved }]);
 }
 function retryLoad() {
   let cur; try { cur = readKey(); } catch (err) { return toast('Browser storage cannot be read', true); }
-  if (cur !== null && !savedDoc(cur)) { recovery.raw = base = cur; return toast('Still cannot read the saved data', true); }
+  if (cur !== null && !savedDoc(cur)) { setBase(cur); recovery.raw = cur; return toast('Still cannot read the saved data', true); }
   finishInput(); if (unsaved() && !writeDraft()) return toast('Back up the current sketch first: there is no room to keep it', true);
   paused = true; location.reload();
 }
@@ -259,7 +288,7 @@ async function resetSaved() {
     if (readKey() !== recovery.raw) return retryLoad();
     localStorage.removeItem(KEY); if (readKey() !== null) throw new Error('not removed');
   } catch (err) { return toast('Could not reset: browser storage refused the change', true); }
-  recovery = null; base = null; hideNotice();
+  recovery = null; setBase(null); hideNotice();
   if (unsaved()) { setStatusText('Saving'); saveNow(); } else setStatusText('Saved locally');
   offerDraft();
 }
@@ -316,7 +345,7 @@ function resetMemory() {
   epoch++; paused = true; clearTimeout(saveTimer); saveTimer = 0;
   if (editor) closeEditor(false); if (linking) stopLinking(); askStatus(false); endTabDrag(false);
   txn = null; clip = null; closedTabs = []; draftSources = []; edgeAnchor = null; flashId = null; ed.value = '';
-  base = null; conflict = null; recovery = null; hideNotice();
+  setBase(null); conflict = null; recovery = null; hideNotice();
   widths.clear(); sizes.clear(); measureEl.textContent = '';
   freshDoc(); activate(doc.activeTabId); saved = changes; paused = false;
   setStatusText(storageOk ? 'Saved locally' : 'Memory only', !storageOk);

@@ -40,7 +40,7 @@ with sync_playwright() as pw:
         a.p.locator('#zoom button').first.click(); a.p.wait_for_timeout(500); ALL = "Object.values(localStorage).join('')"; check('FIX-01 cleared sketches do not return through a draft', 'SECRET' not in b.js(ALL)); a.key('ArrowRight'); a.key('Tab'); a.type('Extra'); a.key('Ctrl+Enter'); a.p.wait_for_timeout(500); b.key('Shift+ArrowRight'); b.saved(); check('FIX-01 a tab changed after the clearing is kept as a draft', 'Extra' in b.js(ALL)); a.close()
     @case('FIX-01 dialog over a new conflict')
     def _():
-        a = App(pw, url=U); a.type('One'); a.key('Ctrl+Enter'); a.saved(); d = a.stored(); d['tabs'][0]['nodes'][0]['label'] = 'Drafted'; d['sync'] = dict(writer='x', base='other', n=1, at=1); a.js("d=>localStorage.setItem('napkin_v1_draft_x',d)", json.dumps(d)); a.p.reload(); a.settle(); check('FIX-01 foreign draft is offered', 'Unsaved changes' in a.notice()); a.act('Discard draft')
+        a = App(pw, url=U); a.type('One'); a.key('Ctrl+Enter'); a.saved(); d = a.stored(); d['tabs'][0]['nodes'][0]['label'] = 'Drafted'; d['sync'] = dict(writer='x', base='other', n=1, at=1); a.js("d=>localStorage.setItem('napkin_v1_draft_x',d)", json.dumps(d)); a.p.reload(); a.settle(); check('FIX-01 foreign draft is offered', 'Unsaved changes' in a.notice()); a.p.locator('#zoom button').first.click(); a.saved(); a.act('Discard draft')
         b = a.peer(); b.key('ArrowRight'); b.key('Tab'); b.type('Two'); b.key('Ctrl+Enter'); b.saved(); a.p.get_by_role('button', name='Discard', exact=True).click(); a.p.wait_for_timeout(150); check('FIX-01 conflict message survives discarding a draft', 'changed in another window' in a.notice(), a.notice()); a.close()
     @case('FIX-01 same content')
     def _():
